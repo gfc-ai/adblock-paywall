@@ -1,0 +1,25 @@
+{
+  "name": "adblock-paywall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extensión personal (Manifest V3) para bloquear anuncios y muros de pago suaves",
+  "scripts": {
+    "refresh-domains": "node scripts/refresh-domains.js",
+    "generate": "node scripts/generate-rules.js",
+    "icons": "node scripts/gen-icons.js",
+    "lint": "eslint .",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:e2e": "node --test --test-timeout 180000 tests/e2e.test.js",
+    "build": "node scripts/build.js",
+    "release": "node scripts/release.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
+    "jsdom": "^25.0.1",
+    "puppeteer-core": "^24.43.1"
+  }
+}

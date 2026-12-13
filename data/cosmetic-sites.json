@@ -1,0 +1,14 @@
+{
+  "elpais.com": ["#ctn_publicidad", ".publicidad"],
+  "elmundo.es": [".ue-c-ad", ".publicidad"],
+  "marca.com": [".publicidad", "#publicidad"],
+  "as.com": [".publicidad"],
+  "lavanguardia.com": [".publicidad"],
+  "abc.es": [".publicidad", ".voc-advertising"],
+  "elconfidencial.com": [".publicidad"],
+  "elespanol.com": [".publicidad"],
+  "20minutos.es": [".publicidad"],
+  "eldiario.es": [".publicidad"],
+  "nytimes.com": ["[data-testid='ad-unit']", ".ad"],
+  "theguardian.com": [".ad-slot", ".ad-slot-container"]
+}

@@ -1,0 +1,15 @@
+[
+  {"domain": "tinypass.com", "name": "Piano"},
+  {"domain": "piano.io", "name": "Piano"},
+  {"domain": "poool.fr", "name": "Poool"},
+  {"domain": "poool.tech", "name": "Poool"},
+  {"domain": "cxense.com", "name": "Cxense"},
+  {"domain": "onecount.net", "name": "OneCount"},
+  {"domain": "pelcro.com", "name": "Pelcro"},
+  {"domain": "wallkit.net", "name": "Wallkit"},
+  {"domain": "evolok.net", "name": "Evolok"},
+  {"domain": "blueconic.net", "name": "BlueConic"},
+  {"domain": "sp-prod.net", "name": "Sourcepoint"},
+  {"domain": "privacy-mgmt.com", "name": "Sourcepoint"},
+  {"domain": "fundingchoicesmessages.google.com", "name": "Google Funding Choices"}
+]

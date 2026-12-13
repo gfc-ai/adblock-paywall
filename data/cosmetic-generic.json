@@ -1,0 +1,29 @@
+{
+  "selectors": [
+    "ins.adsbygoogle",
+    "iframe[src*='doubleclick.net']",
+    "iframe[src*='googlesyndication.com']",
+    "iframe[id^='google_ads_iframe']",
+    "[id^='div-gpt-ad']",
+    "[id^='google_ads_']",
+    ".adsbygoogle",
+    "[data-ad-slot]",
+    "[aria-label='Advertisement']",
+    "[aria-label='Publicidad']",
+    "[aria-label='Anuncio']",
+    ".ad-banner",
+    ".ad-container",
+    ".ad-slot",
+    ".ad-unit",
+    ".advertisement",
+    ".adsbox",
+    ".publicidad",
+    ".publi-banner",
+    "#publicidad",
+    ".dfp-ad",
+    ".gpt-ad",
+    "div[id^='ad-']",
+    "div[id^='ad_']",
+    ".ad-placeholder"
+  ]
+}

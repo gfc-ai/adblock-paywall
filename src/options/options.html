@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Opciones · Adblock Paywall</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Opciones</h1>
+    <p class="muted">Versión <span id="version"></span> · ID <code id="ext-id"></code></p>
+    <section>
+      <h2>Clave de feedback</h2>
+      <p>Pega la clave una vez. Se guarda solo en este navegador y se envía como <code>Authorization: Bearer</code> al webhook. No va dentro de la extensión.</p>
+      <label for="token">Clave</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <button id="save" type="button">Guardar</button>
+      <p id="save-status" class="status" role="status"></p>
+    </section>
+    <section>
+      <h2>Actualizaciones</h2>
+      <p>La URL del manifiesto de actualización es una constante de <code>src/config.js</code> (<code id="update-url"></code>). El botón Actualizar del popup habla con el host nativo <code>com.gfelix.adblock_updater</code>.</p>
+      <button id="rollback" type="button">Restaurar versión anterior</button>
+      <p id="rollback-status" class="status" role="status"></p>
+    </section>
+  </main>
+  <script src="../config.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
