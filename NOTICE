@@ -1,0 +1,5 @@
+Las listas `data/ad-domains.txt` y `data/tracker-domains.txt` se derivan de EasyList, EasyPrivacy y EasyList Spanish (https://easylist.to/), cuya licencia se indica en el encabezado de cada lista (https://easylist.to/pages/licence.html).
+
+Solo se conservan reglas de bloqueo de dominio `||dominio^` (con opciones de tipo de recurso, sin rutas ni `domain=`). Hay que mantener la atribución. El resto del código de esta extensión es independiente de esas listas.
+
+Snapshot usado en 1.0.0: EasyList 202612131432 y las descargas correspondientes de EasyPrivacy y EasyList Spanish del 13 de diciembre de 2026, vía https://easylist-downloads.adblockplus.org/.
