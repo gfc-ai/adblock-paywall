@@ -1,7 +1,7 @@
 {
-  "version": "1.0.2",
-  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.2.zip",
-  "sha256": "7611005880f3102959309e482d673137f3e096422c5aa0d7136ae7c73e4136e5",
-  "signature": "MEUCIFsBuKonFYcJ7dbYD4shYxOuDXAHOJqxSB1T3fRkCXzWAiEA8AtOU6Y89vjNoXpwQKtqjbJo2ViH/D6wbStfxsuAUxM=",
-  "changelog": "- Arregla el actualizador: ya no falla con «Manifiesto de actualización incompleto»."
+  "version": "1.0.3",
+  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.3.zip",
+  "sha256": "9db8efae16b829b6881d3fbaf29bac47ecb772afd5f4e5bce6e35b2ee12f875b",
+  "signature": "MEUCIBSR43FkSWbJwhtWZf/b63IZSP7GxZaidXO0KsR2KvE9AiEAoFy5PemuAoROk9y65lNTI/bEAR7euYipB1u/2l6qRlc=",
+  "changelog": "- En El Español, Invertia y el resto de secciones, el texto que ya viene en la página deja de borrarse: `.content-not-granted-paywall` se muestra (el CSS de la web lo tenía en `display: none`) y se vigila si el sitio vuelve a cerrarlo.\n- Los bloques con clases `not-granted`, `paywall-content` o `premium-content` que contienen párrafos del artículo se revelan, no se quitan como si fueran un overlay.\n- Se ocultan el aviso de suscripción, el degradado y los huecos de anuncio del artículo (`.article-body__adv`, `.article-adv`, Taboola y el reproductor de ex.co).\n- Las reglas de sitio y el filtro cosmético se leen desde el service worker, para que Chrome no las deje sin aplicar."
 }
