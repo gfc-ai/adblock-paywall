@@ -55,6 +55,25 @@ test('el payload omite el diagnóstico cuando el usuario lo desmarca', () => {
   assert.deepEqual(full.matchedSiteRules, ['elpais.com']);
 });
 
+test('el aviso automático marca el tipo y las señales', () => {
+  const payload = buildFeedbackPayload({
+    reportType: 'auto',
+    comment: 'Automático: el paywall sigue visible tras aplicar la extensión',
+    extensionVersion: '1.0.5',
+    timestamp: '2026-12-13T00:00:00.000Z',
+    includeDiagnostics: true,
+    url: 'https://www.wsj.com/a',
+    domain: 'wsj.com',
+    hardPaywallDetected: true,
+    detectedSignals: ['hard-paywall', 'vendor'],
+    overlayHtmlSnippet: '<div class="paywall">Subscribe</div>'
+  });
+  assert.equal(payload.type, 'auto');
+  assert.equal(payload.hardPaywallDetected, true);
+  assert.deepEqual(payload.detectedSignals, ['hard-paywall', 'vendor']);
+  assert.match(payload.overlayHtmlSnippet, /Subscribe/);
+});
+
 test('compara versiones semánticas', () => {
   assert.equal(compareVersions('1.0.0', '1.0.1'), -1);
   assert.equal(compareVersions('1.0.9', '1.0.10'), -1);

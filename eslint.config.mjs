@@ -40,7 +40,10 @@ export default [
         Cosmetic: 'readonly',
         Sanitize: 'readonly',
         Diagnostics: 'readonly',
-        Feedback: 'readonly'
+        Feedback: 'readonly',
+        PersistentPaywall: 'readonly',
+        BlockedCount: 'readonly',
+        AutoReport: 'readonly'
       }
     },
     rules: sharedRules

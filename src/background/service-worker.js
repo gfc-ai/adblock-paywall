@@ -1,6 +1,13 @@
 'use strict';
 
-importScripts('../config.js', '../lib/version.js', '../lib/domain.js');
+importScripts(
+  '../config.js',
+  '../lib/version.js',
+  '../lib/domain.js',
+  '../lib/blocked-count.js',
+  '../lib/feedback.js',
+  '../lib/auto-report.js'
+);
 
 var blockedMem = new Map();
 var blockedDirty = new Set();
@@ -16,6 +23,7 @@ function explainNativeError(err) {
 }
 
 function bumpBlocked(tabId) {
+  if (typeof tabId !== 'number' || tabId < 0) return;
   blockedMem.set(tabId, (blockedMem.get(tabId) || 0) + 1);
   blockedDirty.add(tabId);
   if (blockedTimer) return;
@@ -32,24 +40,44 @@ function bumpBlocked(tabId) {
 
 if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
   chrome.declarativeNetRequest.onRuleMatchedDebug.addListener(function (info) {
-    var tabId = info && info.request && info.request.tabId;
-    if (typeof tabId === 'number' && tabId >= 0) bumpBlocked(tabId);
+    bumpBlocked(BlockedCount.tabIdFromMatch(info));
   });
 }
 
+async function matchedForTab(tabId) {
+  var best = 0;
+  var queries = [{ tabId: tabId, scoped: true }, { scoped: false }];
+  for (var i = 0; i < queries.length; i += 1) {
+    try {
+      var filter = queries[i].scoped ? { tabId: tabId } : {};
+      var matched = await chrome.declarativeNetRequest.getMatchedRules(filter);
+      var list = matched && matched.rulesMatchedInfo ? matched.rulesMatchedInfo : [];
+      var count = BlockedCount.countMatchesForTab(list, tabId, queries[i].scoped);
+      if (count > best) best = count;
+    } catch (err) {
+      /* getMatchedRules solo existe en extensiones descomprimidas con feedback. */
+    }
+  }
+  return best;
+}
+
 async function blockedCount(tabId) {
+  tabId = Number(tabId);
+  if (!isFinite(tabId) || tabId < 0) return 0;
   var count = blockedMem.get(tabId) || 0;
   if (!blockedMem.has(tabId)) {
-    var stored = await chrome.storage.session.get('blocked:' + tabId);
-    count = stored['blocked:' + tabId] || 0;
+    try {
+      var stored = await chrome.storage.session.get('blocked:' + tabId);
+      count = Number(stored['blocked:' + tabId]) || 0;
+    } catch (err) {
+      count = 0;
+    }
     blockedMem.set(tabId, count);
   }
-  try {
-    var matched = await chrome.declarativeNetRequest.getMatchedRules({ tabId: tabId });
-    var recent = matched && matched.rulesMatchedInfo ? matched.rulesMatchedInfo.length : 0;
-    if (recent > count) count = recent;
-  } catch (err) {
-    /* getMatchedRules puede no estar disponible; el contador local basta. */
+  var recent = await matchedForTab(tabId);
+  if (recent > count) {
+    count = recent;
+    blockedMem.set(tabId, count);
   }
   return count;
 }
@@ -195,7 +223,56 @@ async function handle(message, sender) {
   if (type === 'apply-update') return applyUpdate();
   if (type === 'rollback') return nativeCall({ action: 'rollback' });
   if (type === 'ping-host') return nativeCall({ action: 'ping' });
+  if (type === 'auto-feedback') return sendAutoFeedback(message);
   return { ok: false, error: 'Mensaje desconocido' };
+}
+
+async function sendAutoFeedback(message) {
+  var stored = await chrome.storage.local.get({
+    feedbackToken: '',
+    autoFeedbackEnabled: true,
+    autoFeedbackLog: null
+  });
+  if (stored.autoFeedbackEnabled === false) return { ok: false, skipped: 'disabled' };
+  if (!stored.feedbackToken) return { ok: false, skipped: 'no-token' };
+  var manifest = chrome.runtime.getManifest();
+  var input = {
+    domain: String(message.domain || ''),
+    url: String(message.url || ''),
+    now: Date.now(),
+    hardPaywall: Boolean(message.hardPaywallDetected)
+  };
+  var decision = AutoReport.evaluate(stored.autoFeedbackLog, input);
+  if (!decision.allow) return { ok: false, skipped: decision.reasons.join(',') };
+  var payload = Feedback.buildFeedbackPayload({
+    reportType: 'auto',
+    comment: 'Automático: el paywall sigue visible tras aplicar la extensión',
+    extensionVersion: manifest.version,
+    timestamp: new Date(input.now).toISOString(),
+    includeDiagnostics: true,
+    url: input.url,
+    domain: input.domain,
+    userAgent: message.userAgent || '',
+    siteEnabled: true,
+    counts: message.counts || {},
+    matchedSiteRules: message.matchedSiteRules || [],
+    detectedPaywallHints: message.detectedPaywallHints || {},
+    overlayHtmlSnippet: message.overlayHtmlSnippet || '',
+    consoleErrors: message.consoleErrors || [],
+    hardPaywallDetected: input.hardPaywall,
+    detectedSignals: message.detectedSignals || []
+  });
+  var response = await fetch(APP_CONFIG.feedbackWebhookUrl, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer ' + stored.feedbackToken
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) return { ok: false, error: 'HTTP ' + response.status };
+  await chrome.storage.local.set({ autoFeedbackLog: AutoReport.record(decision.state, input) });
+  return { ok: true };
 }
 
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {

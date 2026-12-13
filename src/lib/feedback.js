@@ -15,12 +15,12 @@
   function buildFeedbackPayload(input) {
     var source = input || {};
     var payload = {
-      type: 'feedback',
+      type: source.reportType === 'auto' ? 'auto' : 'feedback',
       comment: String(source.comment || '').slice(0, 4000),
       extensionVersion: String(source.extensionVersion || ''),
       timestamp: String(source.timestamp || '')
     };
-    if (!source.includeDiagnostics) return payload;
+    if (!source.includeDiagnostics && source.reportType !== 'auto') return payload;
     var counts = source.counts || {};
     payload.url = String(source.url || '').slice(0, 2000);
     payload.domain = String(source.domain || '').slice(0, 253);
@@ -44,6 +44,13 @@
     payload.consoleErrors = (source.consoleErrors || []).slice(-20).map(function (error) {
       return String(error).slice(0, 500);
     });
+    payload.hardPaywallDetected = Boolean(source.hardPaywallDetected);
+    if (source.reportType === 'auto' || source.detectedSignals) {
+      payload.detectedSignals = (source.detectedSignals || []).slice(0, 8).map(function (signal) {
+        return String(signal).slice(0, 40);
+      });
+    }
+    if (source.contentScriptReached === false) payload.contentScriptReached = false;
     return payload;
   }
 

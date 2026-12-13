@@ -17,8 +17,14 @@
     vendorDomains: [],
     stickyScroll: false,
     watcher: null,
-    cosmeticState: { seen: new WeakSet() }
+    cosmeticState: { seen: new WeakSet() },
+    hardPaywallDetected: false,
+    detectedSignals: [],
+    persistentSnippet: '',
+    autoReportSent: false
   };
+
+  var settleTimer = null;
 
   function recordError(err) {
     var text = String((err && (err.stack || err.message)) || err || 'error').slice(0, 500);
@@ -62,9 +68,65 @@
         state.hidden += Cosmetic.hideCosmetic(document, state.cosmeticSelectors, state.cosmeticState);
       }
       publishStats();
+      scheduleSettleCheck();
     } catch (err) {
       recordError(err);
     }
+  }
+
+  function pageSnapshot() {
+    var found = { hardPaywallDetected: false, detected: false, signals: [], snippet: '' };
+    try {
+      if (typeof PersistentPaywall !== 'undefined') {
+        found = PersistentPaywall.detect(document, { revealedHiddenParagraphs: state.revealed });
+      }
+    } catch (err) {
+      recordError(err);
+    }
+    state.hardPaywallDetected = !!found.hardPaywallDetected;
+    state.detectedSignals = found.signals || [];
+    state.persistentSnippet = found.snippet || '';
+    return found;
+  }
+
+  function considerAutoReport() {
+    chrome.storage.local.get({ disabledHosts: [] }, function (data) {
+      if (chrome.runtime.lastError) return;
+      if (Domain.hostDisabled(location.hostname, data.disabledHosts || [])) return;
+      var found = pageSnapshot();
+      if (!found.detected || state.autoReportSent) return;
+      var hints = { overflow: {}, fixedOverlays: [], vendorScripts: [] };
+      try {
+        if (typeof Diagnostics !== 'undefined') hints = Diagnostics.collectPaywallHints(document, state.vendorDomains);
+      } catch (err) {
+        recordError(err);
+      }
+      chrome.runtime.sendMessage({
+        type: 'auto-feedback',
+        url: location.href,
+        domain: Domain.normalizeHost(location.hostname),
+        userAgent: navigator.userAgent,
+        hardPaywallDetected: found.hardPaywallDetected,
+        detectedSignals: found.signals,
+        overlayHtmlSnippet: found.snippet,
+        counts: {
+          cosmeticHidden: state.hidden,
+          overlaysRemoved: state.removed,
+          revealedHiddenParagraphs: state.revealed
+        },
+        matchedSiteRules: state.matched,
+        detectedPaywallHints: hints,
+        consoleErrors: state.errors.slice(-20)
+      }, function (res) {
+        void chrome.runtime.lastError;
+        if (res && (res.ok || res.skipped)) state.autoReportSent = true;
+      });
+    });
+  }
+
+  function scheduleSettleCheck() {
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(considerAutoReport, 1200);
   }
 
   function loadJson(file) {
@@ -122,15 +184,23 @@
   chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     if (!message || message.type !== 'collect-diagnostics') return;
     try {
+      var found = pageSnapshot();
+      var html = state.snippets.join('\n').slice(0, 5000);
+      if (!html && found.snippet) html = found.snippet;
       sendResponse({
         ok: true,
+        contentScriptReached: true,
+        href: location.href,
         cosmeticHidden: state.hidden,
         overlaysRemoved: state.removed,
         revealedHiddenParagraphs: state.revealed,
         matchedSiteRules: state.matched,
         detectedPaywallHints: Diagnostics.collectPaywallHints(document, state.vendorDomains),
-        overlayHtmlSnippet: state.snippets.join('\n').slice(0, 5000),
-        consoleErrors: state.errors.slice(-20)
+        overlayHtmlSnippet: html,
+        consoleErrors: state.errors.slice(-20),
+        hardPaywallDetected: found.hardPaywallDetected,
+        detectedSignals: found.signals,
+        autoReportSent: state.autoReportSent === true
       });
     } catch (err) {
       recordError(err);
@@ -151,5 +221,6 @@
     run();
     state.watcher = PaywallCleaner.watchMutations(document, run, 80);
     loadPageData();
+    setTimeout(considerAutoReport, 6500);
   });
 })();

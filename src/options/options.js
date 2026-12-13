@@ -9,9 +9,18 @@ var tokenEl = document.getElementById('token');
 var saveStatus = document.getElementById('save-status');
 var rollbackStatus = document.getElementById('rollback-status');
 
-chrome.storage.local.get({ feedbackToken: '' }, function (data) {
+var autoEl = document.getElementById('auto-feedback');
+
+chrome.storage.local.get({ feedbackToken: '', autoFeedbackEnabled: true }, function (data) {
   tokenEl.value = data.feedbackToken || '';
+  if (autoEl) autoEl.checked = data.autoFeedbackEnabled !== false;
 });
+
+if (autoEl) {
+  autoEl.addEventListener('change', function () {
+    chrome.storage.local.set({ autoFeedbackEnabled: autoEl.checked });
+  });
+}
 
 document.getElementById('save').addEventListener('click', function () {
   var token = tokenEl.value.trim();
