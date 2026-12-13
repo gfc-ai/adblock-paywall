@@ -11,7 +11,7 @@ const EXPECTED = 'gchgokamfaeieomeadgnhipjadhemena';
 
 test('el id deriva de la clave fija del manifest', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '1.0.0');
+  assert.equal(manifest.version, '1.0.1');
   assert.equal(extensionIdFromKey(manifest.key), EXPECTED);
   const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.equal(packageJson.version, manifest.version);

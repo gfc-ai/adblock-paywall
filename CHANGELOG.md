@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- En cualquier sitio, quita a la vez el fondo y el diálogo de los gestores de consentimiento (Didomi, OneTrust, Quantcast, Sourcepoint y otros avisos a pantalla completa), también si aparecen más tarde, y devuelve el scroll (incluida la clase `didomi-popup-open`).
+- El diagnóstico de overlays ignora lo que no se pinta (`style`, `script`, `link`, `meta`, `template`…) y los enlaces o botones pequeños de la cabecera.
+
 ## 1.0.0
 
 - Bloqueo de red con `declarativeNetRequest`: dominios de anuncio y rastreo derivados de EasyList, EasyPrivacy y EasyList Spanish, más una lista fija de redes conocidas, dentro del cupo estático de MV3.

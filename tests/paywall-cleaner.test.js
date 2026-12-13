@@ -83,6 +83,10 @@ test('oculta anuncios conocidos sin repetir el conteo', () => {
 
 test('describe overlays que siguen y scripts de proveedores', () => {
   const doc = dom('<!DOCTYPE html><body style="overflow:hidden"><div id="resto" class="meter-wall" style="position:fixed">x</div><script src="https://experience.tinypass.com/x.js"></script></body>');
+  const wall = doc.getElementById('resto');
+  wall.getBoundingClientRect = () => ({
+    x: 0, y: 0, top: 0, left: 0, right: 640, bottom: 360, width: 640, height: 360, toJSON() { return {}; }
+  });
   const hints = collectPaywallHints(doc, ['tinypass.com']);
   assert.equal(hints.overflow.body, 'hidden');
   assert.ok(hints.fixedOverlays.some((item) => item.id === 'resto'));

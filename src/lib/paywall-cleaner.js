@@ -25,15 +25,20 @@
     '[data-testid="paywall"]',
     '.o-barrier',
     '#barrier-page',
-    '#sp_message_container',
+    '[id^="sp_message_container"]',
+    '.sp_veil',
     '#onetrust-consent-sdk',
     '#onetrust-banner-sdk',
+    '.onetrust-pc-dark-filter',
     '#CybotCookiebotDialog',
     '#CybotCookiebotDialogBodyUnderlay',
     '#didomi-host',
+    '.didomi-host',
     '.didomi-popup-backdrop',
+    '.didomi-notice-popup',
     '.fc-consent-root',
     '#qc-cmp2-container',
+    '.qc-cmp2-container',
     '#usercentrics-root',
     '.cookie-banner',
     '#cookie-banner',
@@ -44,6 +49,11 @@
     '.cky-consent-container'
   ];
 
+  var CONSENT_SCROLL_CLASSES = [
+    'didomi-popup-open',
+    'sp-message-open'
+  ];
+
   var SCROLL_CLASSES = [
     'no-scroll',
     'noscroll',
@@ -51,7 +61,25 @@
     'overflow-hidden',
     'tp-modal-open',
     'paywall-active'
-  ];
+  ].concat(CONSENT_SCROLL_CLASSES);
+
+  var NON_RENDERED = {
+    STYLE: true,
+    SCRIPT: true,
+    LINK: true,
+    META: true,
+    TEMPLATE: true,
+    NOSCRIPT: true,
+    TITLE: true,
+    HEAD: true,
+    BASE: true,
+    SOURCE: true,
+    TRACK: true,
+    PARAM: true
+  };
+
+  var CONSENT_RE = /consent|cookie-?banner|cookieconsent|cookie-notice|cookie-law|didomi|onetrust|qc-cmp|quantcast|sp_message|sp_veil|sp-message|gdpr|cookiebot|usercentrics|iubenda|osano|axeptio|cky-|trustarc|evidon|fc-consent|fc-dialog|dark-filter|notice-popup|popup-backdrop|privacy-manager/i;
+  var BACKDROP_RE = /backdrop|dark-filter|overlay|veil|notice-popup|popup-backdrop/i;
 
   function unique(list) {
     var seen = Object.create(null);
@@ -68,15 +96,145 @@
     return String((el && el.textContent) || '').replace(/\s+/g, ' ').trim().length;
   }
 
+  function classText(el) {
+    if (!el) return '';
+    if (typeof el.className === 'string') return el.className;
+    if (el.getAttribute) return el.getAttribute('class') || '';
+    return '';
+  }
+
+  function isNonRendered(el) {
+    return !el || !el.tagName || NON_RENDERED[el.tagName] === true;
+  }
+
+  function viewportOf(doc) {
+    var view = doc && doc.defaultView;
+    return {
+      width: view ? Number(view.innerWidth) || 0 : 0,
+      height: view ? Number(view.innerHeight) || 0 : 0
+    };
+  }
+
+  function boxOf(el) {
+    var rect = null;
+    try {
+      rect = el.getBoundingClientRect && el.getBoundingClientRect();
+    } catch (err) {
+      rect = null;
+    }
+    var width = rect ? Number(rect.width) : 0;
+    var height = rect ? Number(rect.height) : 0;
+    return {
+      width: width > 0 ? width : 0,
+      height: height > 0 ? height : 0
+    };
+  }
+
+  function coversViewport(el, doc) {
+    var box = boxOf(el);
+    var vp = viewportOf(doc);
+    if (box.width < 1 || box.height < 1 || vp.width < 1 || vp.height < 1) return false;
+    return box.width / vp.width >= 0.8 && box.height / vp.height >= 0.8;
+  }
+
+  function isOverlayPosition(el) {
+    var style = (el.getAttribute && el.getAttribute('style')) || '';
+    if (/position\s*:\s*(fixed|absolute)/i.test(style)) return true;
+    var view = el.ownerDocument && el.ownerDocument.defaultView;
+    if (!view || !view.getComputedStyle) return false;
+    try {
+      var position = view.getComputedStyle(el).position;
+      return position === 'fixed' || position === 'absolute';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function consentText(el) {
+    var role = (el.getAttribute && el.getAttribute('role')) || '';
+    return ((el.id || '') + ' ' + classText(el) + ' ' + role).toLowerCase();
+  }
+
+  function isConsentRelated(el) {
+    return !!el && CONSENT_RE.test(consentText(el));
+  }
+
+  function hidesArticle(el) {
+    if (!el || !el.querySelector) return false;
+    var article;
+    try {
+      article = el.querySelector('article, [itemprop="articleBody"], main');
+    } catch (err) {
+      return false;
+    }
+    return !!(article && textLength(article) > 350);
+  }
+
+  function parentElementOf(el) {
+    if (!el) return null;
+    if (el.parentElement) return el.parentElement;
+    var parent = el.parentNode;
+    if (parent && parent.host) return parent.host;
+    return null;
+  }
+
+  function containsNode(ancestor, node) {
+    if (!ancestor || !node || ancestor === node) return false;
+    if (ancestor.contains && ancestor.contains(node)) return true;
+    var current = node;
+    while (current) {
+      if (current === ancestor) return true;
+      if (current.parentNode && current.parentNode.host) current = current.parentNode.host;
+      else current = current.parentElement || null;
+    }
+    return false;
+  }
+
+  function queryAllDeep(root, selector) {
+    var out = [];
+    if (!root || !root.querySelectorAll) return out;
+    var found;
+    try {
+      found = root.querySelectorAll(selector);
+    } catch (err) {
+      return out;
+    }
+    Array.prototype.forEach.call(found, function (el) { out.push(el); });
+    var all;
+    try {
+      all = root.querySelectorAll('*');
+    } catch (err) {
+      return out;
+    }
+    Array.prototype.forEach.call(all, function (el) {
+      if (!el.shadowRoot) return;
+      queryAllDeep(el.shadowRoot, selector).forEach(function (hit) { out.push(hit); });
+    });
+    return out;
+  }
+
+  function eachElementDeep(root, fn) {
+    if (!root || !root.querySelectorAll) return;
+    var all;
+    try {
+      all = root.querySelectorAll('*');
+    } catch (err) {
+      return;
+    }
+    Array.prototype.forEach.call(all, function (el) {
+      fn(el);
+      if (el.shadowRoot) eachElementDeep(el.shadowRoot, fn);
+    });
+  }
+
   function safeRemove(el) {
-    if (!el || !el.parentNode) return false;
+    if (!el || !el.parentNode || isNonRendered(el)) return false;
     var tag = el.tagName;
     if (!tag || tag === 'HTML' || tag === 'BODY' || tag === 'MAIN' || tag === 'ARTICLE' || tag === 'HEAD') {
       return false;
     }
     if (el.getAttribute && el.getAttribute('role') === 'main') return false;
-    var article = el.querySelector && el.querySelector('article, [itemprop="articleBody"], main');
-    if (article && textLength(article) > 350) return false;
+    if (hidesArticle(el)) return false;
     el.parentNode.removeChild(el);
     return true;
   }
@@ -91,14 +249,61 @@
   }
 
   function removeSelector(doc, selector, captured) {
-    var nodes;
-    try {
-      nodes = doc.querySelectorAll(selector);
-    } catch (err) {
-      return 0;
-    }
+    var nodes = queryAllDeep(doc, selector);
     var removed = 0;
-    Array.prototype.forEach.call(Array.from(nodes), function (el) {
+    nodes.forEach(function (el) {
+      if (isNonRendered(el)) return;
+      remember(el, captured);
+      if (safeRemove(el)) removed += 1;
+    });
+    return removed;
+  }
+
+  function isDialogOrBackdrop(el, doc) {
+    var role = el.getAttribute && el.getAttribute('role');
+    if (role === 'dialog') return true;
+    if (BACKDROP_RE.test(consentText(el))) return true;
+    return coversViewport(el, doc) && isOverlayPosition(el);
+  }
+
+  function expandConsentCluster(doc, seeds) {
+    var cluster = [];
+    function add(el) {
+      if (!el || isNonRendered(el) || el === doc.body || el === doc.documentElement) return;
+      if (cluster.indexOf(el) !== -1) return;
+      cluster.push(el);
+    }
+    seeds.forEach(function (el) {
+      add(el);
+      var parent = parentElementOf(el);
+      while (parent && parent !== doc.body && parent !== doc.documentElement) {
+        if (isConsentRelated(parent) && !hidesArticle(parent)) add(parent);
+        parent = parentElementOf(parent);
+      }
+      var container = el.parentElement || (el.parentNode && el.parentNode.host);
+      if (!container || !container.children) return;
+      Array.prototype.forEach.call(container.children, function (sib) {
+        if (sib === el || isNonRendered(sib) || !isConsentRelated(sib)) return;
+        if (isDialogOrBackdrop(sib, doc)) add(sib);
+      });
+    });
+    return cluster.filter(function (el) {
+      return !cluster.some(function (other) {
+        return other !== el && containsNode(other, el);
+      });
+    });
+  }
+
+  function removeFullViewportConsent(doc, captured) {
+    var seeds = [];
+    eachElementDeep(doc, function (el) {
+      if (isNonRendered(el) || el === doc.body || el === doc.documentElement) return;
+      if (!isConsentRelated(el) || !isOverlayPosition(el) || !coversViewport(el, doc)) return;
+      seeds.push(el);
+    });
+    if (!seeds.length) return 0;
+    var removed = 0;
+    expandConsentCluster(doc, seeds).forEach(function (el) {
       remember(el, captured);
       if (safeRemove(el)) removed += 1;
     });
@@ -147,6 +352,25 @@
       var value = el.style.getPropertyValue(prop);
       if (/hidden|clip/.test(value)) el.style.setProperty(prop, 'visible', 'important');
     });
+  }
+
+  function stripConsentScrollLocks(doc) {
+    [doc.documentElement, doc.body].forEach(function (el) {
+      if (!el || !el.classList) return;
+      CONSENT_SCROLL_CLASSES.forEach(function (name) { el.classList.remove(name); });
+    });
+  }
+
+  function hasConsentScrollLock(doc) {
+    var nodes = [doc.documentElement, doc.body];
+    for (var i = 0; i < nodes.length; i += 1) {
+      var el = nodes[i];
+      if (!el || !el.classList) continue;
+      for (var c = 0; c < CONSENT_SCROLL_CLASSES.length; c += 1) {
+        if (el.classList.contains(CONSENT_SCROLL_CLASSES[c])) return true;
+      }
+    }
+    return false;
   }
 
   function restoreScroll(doc) {
@@ -209,6 +433,8 @@
     unique(removeSelectors).forEach(function (selector) {
       removed += removeSelector(doc, selector, captured);
     });
+    removed += removeFullViewportConsent(doc, captured);
+    stripConsentScrollLocks(doc);
 
     applySelectors(doc, unique(unblurSelectors), unblurElement);
     applySelectors(doc, unique(unlimitSelectors), unlimitElement);
@@ -231,28 +457,94 @@
     if (!view || !view.MutationObserver || !doc.documentElement) {
       return { disconnect: function () {} };
     }
+    var delay = debounceMs || 50;
     var scheduled = false;
     var cleaning = false;
+    var pending = false;
     var stopped = false;
-    var observer = new view.MutationObserver(function () {
-      if (stopped || cleaning || scheduled) return;
+    var bodyClassObserved = false;
+    var observedShadows = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+    var childObserver = new view.MutationObserver(function () {
+      if (stopped) return;
+      if (cleaning) {
+        pending = true;
+        return;
+      }
+      schedule();
+    });
+
+    var classObserver = new view.MutationObserver(function () {
+      if (stopped || !hasConsentScrollLock(doc)) return;
+      if (cleaning) {
+        pending = true;
+        return;
+      }
+      schedule();
+    });
+
+    function attachShadows(root) {
+      if (!observedShadows || !root || !root.querySelectorAll) return;
+      var all;
+      try {
+        all = root.querySelectorAll('*');
+      } catch (err) {
+        return;
+      }
+      Array.prototype.forEach.call(all, function (el) {
+        if (!el.shadowRoot || observedShadows.has(el.shadowRoot)) return;
+        try {
+          childObserver.observe(el.shadowRoot, { childList: true, subtree: true });
+          observedShadows.add(el.shadowRoot);
+        } catch (err) {
+          return;
+        }
+        attachShadows(el.shadowRoot);
+      });
+    }
+
+    function observeLockClasses() {
+      try {
+        classObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['class'] });
+      } catch (err) {
+        /* Sin documento no hay clase de scroll que vigilar. */
+      }
+      if (!doc.body || bodyClassObserved) return;
+      try {
+        classObserver.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+        bodyClassObserved = true;
+      } catch (err) {
+        /* El body puede no existir en document_start. */
+      }
+    }
+
+    function schedule() {
+      if (stopped || scheduled) return;
       scheduled = true;
       view.setTimeout(function () {
         scheduled = false;
         if (stopped) return;
         cleaning = true;
+        pending = false;
         try {
           run();
+          attachShadows(doc);
+          observeLockClasses();
         } finally {
           cleaning = false;
+          if (pending && !stopped) schedule();
         }
-      }, debounceMs || 50);
-    });
-    observer.observe(doc.documentElement, { childList: true, subtree: true });
+      }, delay);
+    }
+
+    childObserver.observe(doc.documentElement, { childList: true, subtree: true });
+    attachShadows(doc);
+    observeLockClasses();
     return {
       disconnect: function () {
         stopped = true;
-        observer.disconnect();
+        childObserver.disconnect();
+        classObserver.disconnect();
       }
     };
   }
