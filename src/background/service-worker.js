@@ -134,6 +134,28 @@ async function setEnabled(message) {
   return { ok: true, enabled: Boolean(message.enabled) };
 }
 
+async function readExtensionJson(path) {
+  var response = await fetch(chrome.runtime.getURL(path));
+  if (!response.ok) throw new Error('No se pudo leer ' + path);
+  return response.json();
+}
+
+async function getPageData() {
+  var files = await Promise.all([
+    readExtensionJson('data/paywall-sites.json'),
+    readExtensionJson('data/cosmetic-generic.json'),
+    readExtensionJson('data/cosmetic-sites.json'),
+    readExtensionJson('data/paywall-vendors.json')
+  ]);
+  return {
+    ok: true,
+    siteRules: files[0] || {},
+    cosmeticGeneric: files[1] || {},
+    cosmeticSites: files[2] || {},
+    vendors: files[3] || []
+  };
+}
+
 async function getStatus(message) {
   var tabId = message.tabId;
   var manifest = chrome.runtime.getManifest();
@@ -167,6 +189,7 @@ async function handle(message, sender) {
     return { ok: true };
   }
   if (type === 'get-status') return getStatus(message);
+  if (type === 'get-page-data') return getPageData();
   if (type === 'set-enabled') return setEnabled(message);
   if (type === 'check-update') return checkForUpdate();
   if (type === 'apply-update') return applyUpdate();
