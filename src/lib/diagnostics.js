@@ -157,12 +157,33 @@
         }
       }
     });
+    function computedBox(el) {
+      var view = el && el.ownerDocument && el.ownerDocument.defaultView;
+      if (!view || !view.getComputedStyle) return { overflow: '', overflowY: '', position: '' };
+      try {
+        var cs = view.getComputedStyle(el);
+        return {
+          overflow: cs.overflow || '',
+          overflowY: cs.overflowY || '',
+          position: cs.position || ''
+        };
+      } catch (err) {
+        return { overflow: '', overflowY: '', position: '' };
+      }
+    }
+    var htmlBox = computedBox(html);
+    var bodyBox = computedBox(body);
     return {
       overflow: {
         html: html && html.style ? html.style.overflow || '' : '',
         htmlY: html && html.style ? html.style.overflowY || '' : '',
         body: body && body.style ? body.style.overflow || '' : '',
-        bodyY: body && body.style ? body.style.overflowY || '' : ''
+        bodyY: body && body.style ? body.style.overflowY || '' : '',
+        htmlComputed: htmlBox.overflow,
+        bodyComputed: bodyBox.overflow,
+        htmlPosition: htmlBox.position,
+        bodyPosition: bodyBox.position,
+        classes: ((html && classText(html)) + ' ' + (body && classText(body))).trim()
       },
       fixedOverlays: fixed,
       vendorScripts: scripts

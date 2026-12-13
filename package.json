@@ -1,6 +1,6 @@
 {
   "name": "adblock-paywall",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "description": "Extensión personal (Manifest V3) para bloquear anuncios y muros de pago suaves",
   "scripts": {

@@ -12,9 +12,11 @@
     "removeClasses": { "html": ["no-scroll"], "body": ["no-scroll", "modal-open"] }
   },
   "abc.es": {
-    "remove": [".voc-paywall", ".voc-paywall-notice", ".paywall"],
+    "remove": [".voc-paywall", ".voc-paywall-notice"],
+    "reveal": ["article .paywall"],
     "unblur": ["article", ".voc-article"],
-    "unlimit": ["article", ".voc-article"]
+    "unlimit": ["article", ".voc-article"],
+    "removeClasses": { "html": ["modal-open", "no-scroll"], "body": ["modal-open", "no-scroll"] }
   },
   "lavanguardia.com": {
     "remove": [".tp-modal", ".tp-backdrop", ".paywall"],
