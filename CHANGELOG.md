@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- El contador de peticiones bloqueadas también mira las coincidencias recientes de `declarativeNetRequest`, no solo las que oyó el service worker mientras estaba despierto. Si el content script no responde, el diagnóstico lo dice.
+- Si el artículo viene cortado del servidor (JSON-LD `isAccessibleForFree: false`, texto corto y un vendor de muro visible), el popup avisa: «Este sitio corta el artículo en el servidor; la extensión no puede mostrarlo».
+- Si el muro sigue visible unos segundos después de actuar, se envía un feedback automático (como máximo uno por dominio cada 7 días y cinco al día). Se puede apagar en Opciones.
+
 ## 1.0.4
 
 - En cualquier sitio, si el texto del artículo ya está en la página pero el CSS lo esconde (display, visibilidad, altura recortada, line-clamp, desenfoque, máscara o un degradado), se vuelve a mostrar. Solo actúa dentro del artículo y cuando el sitio está activado.

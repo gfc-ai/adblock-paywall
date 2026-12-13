@@ -75,6 +75,25 @@ async function refresh() {
   hiddenEl.textContent = String((status && status.cosmeticHidden) || 0);
   overlaysEl.textContent = String((status && status.overlaysRemoved) || 0);
   showUpdate(status && status.update);
+  var page = await readPage(currentTab.id);
+  var hardEl = document.getElementById('hard-paywall');
+  var autoEl = document.getElementById('auto-report');
+  if (hardEl) hardEl.hidden = !(page && page.hardPaywallDetected);
+  var storedLog = await chrome.storage.local.get({ autoFeedbackLog: {} });
+  var sentUrls = (storedLog.autoFeedbackLog && storedLog.autoFeedbackLog.urls) || {};
+  if (autoEl) autoEl.hidden = !sentUrls[url];
+}
+
+async function readPage(tabId) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, { type: 'collect-diagnostics' });
+  } catch (err) {
+    return {
+      ok: false,
+      contentScriptReached: false,
+      error: String((err && err.message) || err || 'El content script no respondió')
+    };
+  }
 }
 
 enabledEl.addEventListener('change', async function () {
@@ -129,14 +148,9 @@ async function sendFeedback() {
   var url = currentTab && currentTab.url ? currentTab.url : '';
   var host = '';
   try { host = new URL(url).hostname; } catch (err) { host = ''; }
-  var diag = null;
-  if (currentTab && diagnosticsEl.checked) {
-    try {
-      diag = await chrome.tabs.sendMessage(currentTab.id, { type: 'collect-diagnostics' });
-    } catch (err) {
-      diag = null;
-    }
-  }
+  var diag = currentTab && diagnosticsEl.checked ? await readPage(currentTab.id) : null;
+  var errors = (diag && diag.consoleErrors) || [];
+  if (diag && diag.contentScriptReached === false && diag.error) errors = errors.concat(diag.error);
   var status = currentTab ? await message({ type: 'get-status', tabId: currentTab.id, host: host }) : {};
   var payload = Feedback.buildFeedbackPayload({
     comment: comment,
@@ -156,7 +170,10 @@ async function sendFeedback() {
     matchedSiteRules: diag && diag.matchedSiteRules,
     detectedPaywallHints: diag && diag.detectedPaywallHints,
     overlayHtmlSnippet: diag && diag.overlayHtmlSnippet,
-    consoleErrors: diag && diag.consoleErrors
+    consoleErrors: errors,
+    hardPaywallDetected: diag && diag.hardPaywallDetected,
+    detectedSignals: diag && diag.detectedSignals,
+    contentScriptReached: diag ? diag.contentScriptReached : undefined
   });
   try {
     var response = await fetch(APP_CONFIG.feedbackWebhookUrl, {

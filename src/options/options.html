@@ -10,6 +10,14 @@
     <h1>Opciones</h1>
     <p class="muted">Versión <span id="version"></span> · ID <code id="ext-id"></code></p>
     <section>
+      <h2>Feedback automático</h2>
+      <label class="check">
+        <input id="auto-feedback" type="checkbox" checked>
+        Enviar feedback automático cuando el paywall siga visible
+      </label>
+      <p class="muted">Como máximo un aviso por dominio cada 7 días, y cinco al día. Hace falta la clave de abajo. Si el muro es del servidor, se avisa una sola vez por dominio.</p>
+    </section>
+    <section>
       <h2>Clave de feedback</h2>
       <p>Pega la clave una vez. Se guarda solo en este navegador y se envía como <code>Authorization: Bearer</code> al webhook. No va dentro de la extensión.</p>
       <label for="token">Clave</label>

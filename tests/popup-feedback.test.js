@@ -19,6 +19,11 @@ test('el formulario de feedback está siempre visible', () => {
   assert.match(html, /id="comment"/);
   assert.match(html, /id="diagnostics"/);
   assert.match(html, /<button id="send"[^>]*>Enviar feedback<\/button>/);
+  assert.match(html, /Este sitio corta el artículo en el servidor/);
+  assert.match(html, /informe automático/);
+  const options = fs.readFileSync(path.join(__dirname, '..', 'src', 'options', 'options.html'), 'utf8');
+  assert.match(options, /id="auto-feedback"/);
+  assert.match(options, /Enviar feedback automático cuando el paywall siga visible/);
   assert.match(js, /commentEl\.value = ''/);
   assert.match(js, /Enviado\. Gracias\./);
   assert.equal(js.includes('feedback-open'), false);
