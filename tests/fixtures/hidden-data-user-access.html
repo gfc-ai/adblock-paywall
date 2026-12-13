@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Atributo de acceso</title>
+  <style>
+    .gated { user-select: none; position: relative; }
+    .gated::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.05), #fff); }
+  </style>
+</head>
+<body>
+  <div class="Story" data-user-access="false" data-locked="yes">
+    <article>
+      <div class="gated">
+        <p>El atributo data-user-access en false acompaña un degradado y user-select none, pero el párrafo completo ya está escrito en la página.</p>
+        <p>El segundo párrafo del mismo bloque también debe poder seleccionarse y leerse sin el velo.</p>
+        <p>El tercero deja claro que no es un menú ni un aviso de cookies, sino el cuerpo de la noticia.</p>
+      </div>
+    </article>
+  </div>
+</body>
+</html>

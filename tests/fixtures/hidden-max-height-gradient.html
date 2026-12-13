@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Altura recortada</title>
+  <style>
+    .story-body { max-height: 80px; overflow: hidden; position: relative; }
+    .story-body::after { content: ""; position: absolute; left: 0; right: 0; height: 40px; background: linear-gradient(180deg, transparent, #fff); }
+  </style>
+</head>
+<body>
+  <article>
+    <div class="story-body">
+      <p>Este párrafo abre un artículo recortado con max-height y overflow hidden, más un degradado encima.</p>
+      <p>El segundo párrafo también está en el DOM y queda tapado por el límite de altura del contenedor.</p>
+      <p>El tercero confirma que hay bastante texto como para tratar el bloque como contenido real.</p>
+    </div>
+  </article>
+</body>
+</html>

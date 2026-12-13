@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Line clamp</title>
+  <style>
+    .clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <article>
+    <p class="clamped">Este párrafo es largo a propósito para que el line-clamp lo corte a dos líneas aunque el texto completo ya esté en la página y deba leerse entero.</p>
+    <p>Un segundo párrafo visible mantiene el artículo como contenedor principal y no debería desaparecer.</p>
+  </article>
+</body>
+</html>

@@ -13,12 +13,10 @@ var updateBtn = document.getElementById('update-btn');
 var updateStatus = document.getElementById('update-status');
 var updateError = document.getElementById('update-error');
 var hostEl = document.getElementById('host');
-var feedbackOpen = document.getElementById('feedback-open');
 var feedbackForm = document.getElementById('feedback');
 var commentEl = document.getElementById('comment');
 var diagnosticsEl = document.getElementById('diagnostics');
 var sendBtn = document.getElementById('send');
-var cancelBtn = document.getElementById('cancel');
 var feedbackStatus = document.getElementById('feedback-status');
 var optionsBtn = document.getElementById('options');
 
@@ -110,19 +108,12 @@ optionsBtn.addEventListener('click', function () {
   chrome.runtime.openOptionsPage();
 });
 
-feedbackOpen.addEventListener('click', function () {
-  feedbackForm.hidden = false;
-  feedbackOpen.hidden = true;
-  commentEl.focus();
+feedbackForm.addEventListener('submit', function (event) {
+  event.preventDefault();
+  sendFeedback();
 });
 
-cancelBtn.addEventListener('click', function () {
-  feedbackForm.hidden = true;
-  feedbackOpen.hidden = false;
-  setStatus(feedbackStatus, '', '');
-});
-
-sendBtn.addEventListener('click', async function () {
+async function sendFeedback() {
   var comment = commentEl.value.trim();
   if (comment.length < 3) {
     setStatus(feedbackStatus, 'Escribe un comentario.', 'err');
@@ -159,7 +150,8 @@ sendBtn.addEventListener('click', async function () {
     counts: {
       requestsBlocked: status && status.blocked,
       cosmeticHidden: diag && diag.ok ? diag.cosmeticHidden : status && status.cosmeticHidden,
-      overlaysRemoved: diag && diag.ok ? diag.overlaysRemoved : status && status.overlaysRemoved
+      overlaysRemoved: diag && diag.ok ? diag.overlaysRemoved : status && status.overlaysRemoved,
+      revealedHiddenParagraphs: diag && diag.ok ? diag.revealedHiddenParagraphs : 0
     },
     matchedSiteRules: diag && diag.matchedSiteRules,
     detectedPaywallHints: diag && diag.detectedPaywallHints,
@@ -183,7 +175,7 @@ sendBtn.addEventListener('click', async function () {
   } finally {
     sendBtn.disabled = false;
   }
-});
+}
 
 refresh().catch(function (err) {
   siteEl.textContent = err.message || 'No se pudo leer la pestaña';

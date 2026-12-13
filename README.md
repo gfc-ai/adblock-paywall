@@ -4,7 +4,7 @@ Extensión de Chrome (Manifest V3) para uso personal. Quita anuncios y rastreado
 
 La interfaz está en español.
 
-- Versión: **1.0.3**
+- Versión: **1.0.4**
 - ID fijo: `gchgokamfaeieomeadgnhipjadhemena`
 
 El ID no depende de la carpeta de instalación: `manifest.json` lleva una clave pública (`key`). Si esa clave cambia, cambia el ID y hay que volver a instalar el host nativo.

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Adblock Paywall",
   "description": "Bloquea anuncios, rastreadores y muros de pago suaves (overlays). Uso personal.",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwogRFEmH3iRt0T/pI7+07FGLHe2SMa5i392o7rcBOzm7oWDq4HyCMvo2HUghpFcPcPU2OrwR/HOiC9uvY2oW3rp8hAsrL1wBHOaQJt0VTc0QT1PqyFNNfWAgIJn8YcRps3cgRRIOn4fYSTYqaHe3fOJmF9qUSdvg44XcyOPQeb8DDzpUe205WmZoNmdcZov9vLcYhj8QZkCP08KorYrW3iPZflICzhi0L8PgLXUK+Mx7FoXiwo4CqxClc/9wv5J4SMgFAdz4jIKcjm4JBgD0hKpw5HP7xwBkR3c3b2rAjtVglW3Cd64MWyzsB37GgxY/qf9oFjN5yBJhe0ebnYCwcwIDAQAB",
   "permissions": [
     "declarativeNetRequest",
