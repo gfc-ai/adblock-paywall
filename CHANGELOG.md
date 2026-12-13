@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Arregla el actualizador: ya no falla con «Manifiesto de actualización incompleto».
+
 ## 1.0.1
 
 - En cualquier sitio, quita a la vez el fondo y el diálogo de los gestores de consentimiento (Didomi, OneTrust, Quantcast, Sourcepoint y otros avisos a pantalla completa), también si aparecen más tarde, y devuelve el scroll (incluida la clase `didomi-popup-open`).
