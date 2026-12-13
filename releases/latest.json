@@ -1,7 +1,7 @@
 {
-  "version": "1.0.5",
-  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.5.zip",
-  "sha256": "cf8e7b8be50c0e15712f1098f76898f01e94befb105d7d14ad45fe1eb53a45f1",
-  "signature": "MEUCIEyrXwz2HC24z31CkjBCdw4A41pzOhi9VjqEnxZQsTaoAiEAj35qSF28JFZZUiUVis5kNuB98rSkNly1pDITu2QWgcs=",
-  "changelog": "- El contador de peticiones bloqueadas también mira las coincidencias recientes de `declarativeNetRequest`, no solo las que oyó el service worker mientras estaba despierto. Si el content script no responde, el diagnóstico lo dice.\n- Si el artículo viene cortado del servidor (JSON-LD `isAccessibleForFree: false`, texto corto y un vendor de muro visible), el popup avisa: «Este sitio corta el artículo en el servidor; la extensión no puede mostrarlo».\n- Si el muro sigue visible unos segundos después de actuar, se envía un feedback automático (como máximo uno por dominio cada 7 días y cinco al día). Se puede apagar en Opciones."
+  "version": "1.0.6",
+  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.6.zip",
+  "sha256": "421d8481c5ed3a3d31e30b4444b5898ffc8f5c7167bcec1e9156967e55a8050a",
+  "signature": "MEYCIQCsS9Y5DbyOYGdPwhS0AZtADA+xxMG39i7BMQywf2NzxwIhAP9GtOx+XWyvr/O6bIWAay4d3M+HYdeh0ILvt4mrLX5Y",
+  "changelog": "- En ABC (y en cualquier sitio que haga lo mismo) el texto que ya está en la página dentro de un bloque `.paywall` o con el atributo `hidden` se muestra, no se borra. Si el HTML viene cortado y el JSON-LD de la misma página trae `articleBody`, se recupera ese texto.\n- El bloqueo de scroll por clase o por `position: fixed` / `overflow` de la hoja de estilos se suelta otra vez si la página lo vuelve a poner. El diagnóstico enseña el overflow calculado, no solo el inline."
 }
