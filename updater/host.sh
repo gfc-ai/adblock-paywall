@@ -108,7 +108,7 @@ fi
 
 if ! perl -MJSON::PP -e '
   local $/;
-  my $j = decode_json(<>);
+  my $j = decode_json(<STDIN>);
   for my $key (qw(version url sha256 signature)) {
     die "incompleto\n" unless defined $j->{$key} && $j->{$key} ne "";
   }
@@ -128,7 +128,7 @@ SHA=$(sed -n '3p' "$WORKDIR/meta.txt")
 
 perl -MMIME::Base64 -e '
   local $/;
-  my $raw = decode_base64(<>);
+  my $raw = decode_base64(<STDIN>);
   die "firma vacía\n" if !defined $raw || length($raw) < 32;
   open my $fh, ">:raw", $ARGV[0] or die $!;
   print $fh $raw;
@@ -170,7 +170,7 @@ if [ "$code" -eq 0 ] && [ -d "$INSTALL_DIR/updater" ]; then
       new_url="${base%/}/latest.json"
       perl -MJSON::PP -e '
         local $/;
-        my $j = decode_json(<>);
+        my $j = decode_json(<STDIN>);
         $j->{updateManifestUrl} = $ARGV[0];
         print encode_json($j);
       ' "$new_url" < "$CONFIG" > "$WORKDIR/config.json" && mv "$WORKDIR/config.json" "$CONFIG"
