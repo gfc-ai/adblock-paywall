@@ -84,8 +84,28 @@
     return areaRatio >= 0.04 || (box.width >= 280 && box.height >= 140);
   }
 
+  function isArticleContentWrapper(el) {
+    if (!el || isNonRendered(el) || !el.querySelectorAll) return false;
+    if (!/not-granted|paywall-content|premium-content/i.test((el.id || '') + ' ' + classText(el))) return false;
+    var paras;
+    try {
+      paras = el.querySelectorAll('p');
+    } catch (err) {
+      return false;
+    }
+    var total = 0;
+    var longOnes = 0;
+    Array.prototype.forEach.call(paras, function (p) {
+      var length = String(p.textContent || '').replace(/\s+/g, ' ').trim().length;
+      total += length;
+      if (length >= 80) longOnes += 1;
+    });
+    return longOnes >= 1 && total >= 120;
+  }
+
   function isHint(el, doc) {
     if (isNonRendered(el) || el === doc.body || el === doc.documentElement) return false;
+    if (isArticleContentWrapper(el)) return false;
     var blob = ((el.id || '') + ' ' + classText(el)).toLowerCase();
     var style = (el.getAttribute && el.getAttribute('style')) || '';
     var keyword = HINT_RE.test(blob);

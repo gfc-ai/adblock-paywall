@@ -6,7 +6,13 @@
   "lavanguardia.com": [".publicidad"],
   "abc.es": [".publicidad", ".voc-advertising"],
   "elconfidencial.com": [".publicidad"],
-  "elespanol.com": [".publicidad"],
+  "elespanol.com": [
+    ".publicidad",
+    ".article-body__adv",
+    ".article-adv",
+    "#taboola-mid-article-organic-thumbnail",
+    "[data-video-adv='exco']"
+  ],
   "20minutos.es": [".publicidad"],
   "eldiario.es": [".publicidad"],
   "nytimes.com": ["[data-testid='ad-unit']", ".ad"],

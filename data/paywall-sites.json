@@ -28,9 +28,12 @@
     "unlimit": ["article", ".news-body"]
   },
   "elespanol.com": {
-    "remove": [".paywall", ".closed-content", ".tp-modal", ".tp-backdrop"],
-    "unblur": ["article"],
-    "unlimit": ["article"]
+    "remove": [".full-suscriptor-container", ".tp-modal", ".tp-backdrop", ".paywall"],
+    "reveal": [".content-not-granted-paywall", "p.paragraph"],
+    "removeClasses": { "html": ["closed-content"], "body": ["closed-content"] },
+    "setAttributes": { ".Story": { "data-user-access": "true" } },
+    "unblur": ["article", ".article-body__content", "p.paragraph"],
+    "unlimit": ["article", ".article-body__content", "p.paragraph"]
   },
   "eldiario.es": {
     "remove": [".paywall", ".news-member-notice", ".edi-paywall"],

@@ -69,6 +69,47 @@
     });
   }
 
+  function applyPageData(data) {
+    state.siteRules = (data && data.siteRules) || {};
+    var generic = (data && data.cosmeticGeneric && data.cosmeticGeneric.selectors) || [];
+    state.cosmeticSelectors = Cosmetic.selectorsFor(location.hostname, generic, (data && data.cosmeticSites) || {});
+    state.vendorDomains = ((data && data.vendors) || []).map(function (vendor) { return vendor.domain; });
+    run();
+  }
+
+  function loadPageDataFromFiles() {
+    Promise.all([
+      loadJson('data/paywall-sites.json'),
+      loadJson('data/cosmetic-generic.json'),
+      loadJson('data/cosmetic-sites.json'),
+      loadJson('data/paywall-vendors.json')
+    ]).then(function (all) {
+      applyPageData({
+        siteRules: all[0],
+        cosmeticGeneric: all[1],
+        cosmeticSites: all[2],
+        vendors: all[3]
+      });
+    }).catch(recordError);
+  }
+
+  function loadPageData() {
+    try {
+      chrome.runtime.sendMessage({ type: 'get-page-data' }, function (data) {
+        var runtimeError = chrome.runtime.lastError;
+        if (runtimeError || !data || data.ok !== true) {
+          if (runtimeError) recordError(runtimeError.message || runtimeError);
+          loadPageDataFromFiles();
+          return;
+        }
+        applyPageData(data);
+      });
+    } catch (err) {
+      recordError(err);
+      loadPageDataFromFiles();
+    }
+  }
+
   self.addEventListener('error', function (event) {
     recordError(event.message || 'error');
   });
@@ -103,17 +144,6 @@
     if (Domain.hostDisabled(location.hostname, data.disabledHosts || [])) return;
     run();
     state.watcher = PaywallCleaner.watchMutations(document, run, 80);
-    Promise.all([
-      loadJson('data/paywall-sites.json'),
-      loadJson('data/cosmetic-generic.json'),
-      loadJson('data/cosmetic-sites.json'),
-      loadJson('data/paywall-vendors.json')
-    ]).then(function (all) {
-      state.siteRules = all[0] || {};
-      var generic = (all[1] && all[1].selectors) || [];
-      state.cosmeticSelectors = Cosmetic.selectorsFor(location.hostname, generic, all[2] || {});
-      state.vendorDomains = (all[3] || []).map(function (vendor) { return vendor.domain; });
-      run();
-    }).catch(recordError);
+    loadPageData();
   });
 })();

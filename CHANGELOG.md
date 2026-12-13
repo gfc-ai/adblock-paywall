@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- En El Español, Invertia y el resto de secciones, el texto que ya viene en la página deja de borrarse: `.content-not-granted-paywall` se muestra (el CSS de la web lo tenía en `display: none`) y se vigila si el sitio vuelve a cerrarlo.
+- Los bloques con clases `not-granted`, `paywall-content` o `premium-content` que contienen párrafos del artículo se revelan, no se quitan como si fueran un overlay.
+- Se ocultan el aviso de suscripción, el degradado y los huecos de anuncio del artículo (`.article-body__adv`, `.article-adv`, Taboola y el reproductor de ex.co).
+- Las reglas de sitio y el filtro cosmético se leen desde el service worker, para que Chrome no las deje sin aplicar.
+
 ## 1.0.2
 
 - Arregla el actualizador: ya no falla con «Manifiesto de actualización incompleto».
