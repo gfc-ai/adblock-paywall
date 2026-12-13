@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
-  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.1.zip",
-  "sha256": "60f679e57a9930802e038582fcb17e2cf02affe42c8ffdacece2d1a5cb60e961",
-  "signature": "MEQCIEipsxtHfL/yA/SWqdHQXjK7vkBqKVDvNdAv6lDjjocUAiAiDSbQoFB+gjufjk7BtEV8WcvxOn9T7nd8suOtSk1OHA==",
-  "changelog": "- En cualquier sitio, quita a la vez el fondo y el diálogo de los gestores de consentimiento (Didomi, OneTrust, Quantcast, Sourcepoint y otros avisos a pantalla completa), también si aparecen más tarde, y devuelve el scroll (incluida la clase `didomi-popup-open`).\n- El diagnóstico de overlays ignora lo que no se pinta (`style`, `script`, `link`, `meta`, `template`…) y los enlaces o botones pequeños de la cabecera."
+  "version": "1.0.2",
+  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.2.zip",
+  "sha256": "7611005880f3102959309e482d673137f3e096422c5aa0d7136ae7c73e4136e5",
+  "signature": "MEUCIFsBuKonFYcJ7dbYD4shYxOuDXAHOJqxSB1T3fRkCXzWAiEA8AtOU6Y89vjNoXpwQKtqjbJo2ViH/D6wbStfxsuAUxM=",
+  "changelog": "- Arregla el actualizador: ya no falla con «Manifiesto de actualización incompleto»."
 }
