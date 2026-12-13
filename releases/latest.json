@@ -1,7 +1,7 @@
 {
-  "version": "1.0.4",
-  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.4.zip",
-  "sha256": "91d26c23a19a8cce9abbf2e823b5cf96b4482b598cc567781c78cb1f2cebdd81",
-  "signature": "MEYCIQDoWcypYQCjXWyUqW/ITOERBSEgC9UUVG2UVZfDFpyUMAIhAIk2PQY8ClIxxqOKu1DZ+JdtqMeWXNtHZZ/UpxKL7WpX",
-  "changelog": "- En cualquier sitio, si el texto del artículo ya está en la página pero el CSS lo esconde (display, visibilidad, altura recortada, line-clamp, desenfoque, máscara o un degradado), se vuelve a mostrar. Solo actúa dentro del artículo y cuando el sitio está activado.\n- El formulario de feedback del popup queda siempre a la vista: un cuadro, la casilla de diagnóstico y el botón Enviar feedback. `[hidden]` ya no lo pisa el CSS."
+  "version": "1.0.5",
+  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.5.zip",
+  "sha256": "cf8e7b8be50c0e15712f1098f76898f01e94befb105d7d14ad45fe1eb53a45f1",
+  "signature": "MEUCIEyrXwz2HC24z31CkjBCdw4A41pzOhi9VjqEnxZQsTaoAiEAj35qSF28JFZZUiUVis5kNuB98rSkNly1pDITu2QWgcs=",
+  "changelog": "- El contador de peticiones bloqueadas también mira las coincidencias recientes de `declarativeNetRequest`, no solo las que oyó el service worker mientras estaba despierto. Si el content script no responde, el diagnóstico lo dice.\n- Si el artículo viene cortado del servidor (JSON-LD `isAccessibleForFree: false`, texto corto y un vendor de muro visible), el popup avisa: «Este sitio corta el artículo en el servidor; la extensión no puede mostrarlo».\n- Si el muro sigue visible unos segundos después de actuar, se envía un feedback automático (como máximo uno por dominio cada 7 días y cinco al día). Se puede apagar en Opciones."
 }
