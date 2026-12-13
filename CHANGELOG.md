@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- En ABC (y en cualquier sitio que haga lo mismo) el texto que ya está en la página dentro de un bloque `.paywall` o con el atributo `hidden` se muestra, no se borra. Si el HTML viene cortado y el JSON-LD de la misma página trae `articleBody`, se recupera ese texto.
+- El bloqueo de scroll por clase o por `position: fixed` / `overflow` de la hoja de estilos se suelta otra vez si la página lo vuelve a poner. El diagnóstico enseña el overflow calculado, no solo el inline.
+
 ## 1.0.5
 
 - El contador de peticiones bloqueadas también mira las coincidencias recientes de `declarativeNetRequest`, no solo las que oyó el service worker mientras estaba despierto. Si el content script no responde, el diagnóstico lo dice.

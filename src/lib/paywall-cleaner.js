@@ -249,6 +249,58 @@
     return longOnes >= 1 && total >= 120;
   }
 
+  function holdsArticleProse(el) {
+    if (!el || isNonRendered(el) || !el.ownerDocument) return false;
+    if (el === el.ownerDocument.body || el === el.ownerDocument.documentElement) return false;
+    if (isArticleContentWrapper(el)) return true;
+    var paras = [];
+    try {
+      paras = el.querySelectorAll ? el.querySelectorAll('p') : [];
+    } catch (err) {
+      paras = [];
+    }
+    var total = 0;
+    var longOnes = 0;
+    Array.prototype.forEach.call(paras, function (p) {
+      var length = textLength(p);
+      total += length;
+      if (length >= 80) longOnes += 1;
+    });
+    if (longOnes >= 2 && total >= 160) return true;
+    var own = textLength(el);
+    if (own < 80 || paras.length) return false;
+    var parent = el.parentElement;
+    var inParagraph = parent && parent.tagName === 'P';
+    var inArticle = false;
+    try {
+      inArticle = !!(el.closest && el.closest('article, [itemprop="articleBody"]'));
+    } catch (err) {
+      inArticle = false;
+    }
+    if (!(inParagraph || (el.tagName === 'SPAN' && inArticle))) return false;
+    return !/suscr[ií]bete|subscribe to|sign in to continue/i.test(String(el.textContent || '').slice(0, 60));
+  }
+
+  function revealKeptContent(el) {
+    if (!el) return;
+    if (el.hasAttribute && el.hasAttribute('hidden')) el.removeAttribute('hidden');
+    if (isArticleContentWrapper(el)) {
+      revealArticleWrapper(el);
+      return;
+    }
+    revealNode(el);
+    var nodes = [];
+    try {
+      nodes = el.querySelectorAll ? el.querySelectorAll('p, h2, h3, li, blockquote, figure') : [];
+    } catch (err) {
+      nodes = [];
+    }
+    Array.prototype.forEach.call(nodes, function (node) {
+      if (node.hasAttribute && node.hasAttribute('hidden')) node.removeAttribute('hidden');
+      revealNode(node);
+    });
+  }
+
   function revealDisplay(el) {
     var tag = el.tagName || '';
     if (tag === 'LI') return 'list-item';
@@ -275,6 +327,7 @@
 
   function revealNode(el) {
     if (!el || !el.style || isNonRendered(el) || isAdSlot(el)) return;
+    if (el.hasAttribute && el.hasAttribute('hidden')) el.removeAttribute('hidden');
     setImportant(el, 'display', revealDisplay(el));
     setImportant(el, 'visibility', 'visible');
     setImportant(el, 'max-height', 'none');
@@ -345,7 +398,7 @@
       return false;
     }
     if (el.getAttribute && el.getAttribute('role') === 'main') return false;
-    if (isArticleContentWrapper(el)) return false;
+    if (holdsArticleProse(el)) return false;
     if (hidesArticle(el)) return false;
     el.parentNode.removeChild(el);
     return true;
@@ -365,8 +418,8 @@
     var removed = 0;
     nodes.forEach(function (el) {
       if (isNonRendered(el) || el.tagName === 'HTML' || el.tagName === 'BODY') return;
-      if (isArticleContentWrapper(el)) {
-        revealArticleWrapper(el);
+      if (holdsArticleProse(el)) {
+        revealKeptContent(el);
         return;
       }
       remember(el, captured);
@@ -489,18 +542,39 @@
     return false;
   }
 
+  var SCROLL_LOCK_RE = /no-scroll|noscroll|overflow-hidden|modal-open|paywall-locked|scroll-lock|disable-scroll|blocked-scroll|fixed-body/;
+
+  function styleState(el) {
+    var view = el && el.ownerDocument && el.ownerDocument.defaultView;
+    if (!view || !view.getComputedStyle) return null;
+    try {
+      return view.getComputedStyle(el);
+    } catch (err) {
+      return null;
+    }
+  }
+
   function restoreScroll(doc) {
     [doc.documentElement, doc.body].forEach(function (el) {
       if (!el || !el.style) return;
       ['overflow', 'overflow-y'].forEach(function (prop) {
         var value = el.style.getPropertyValue(prop);
-        if (/hidden|clip/.test(value)) el.style.setProperty(prop, 'visible', 'important');
+        if (/hidden|clip/.test(value)) setImportant(el, prop, 'visible');
       });
-      if (el.style.position === 'fixed') setImportant(el, 'position', 'static');
+      var computed = styleState(el);
+      if (computed && (/hidden|clip/.test(computed.overflow || '') || /hidden|clip/.test(computed.overflowY || ''))) {
+        setImportant(el, 'overflow', 'visible');
+        setImportant(el, 'overflow-y', 'visible');
+      }
+      if (el.style.position === 'fixed' || (computed && computed.position === 'fixed')) {
+        setImportant(el, 'position', 'static');
+      }
       var height = el.style.getPropertyValue('height');
       if (height && height !== 'auto') setImportant(el, 'height', 'auto');
       if (el.classList) {
-        SCROLL_CLASSES.forEach(function (name) { el.classList.remove(name); });
+        Array.prototype.slice.call(el.classList).forEach(function (name) {
+          if (SCROLL_CLASSES.indexOf(name) !== -1 || SCROLL_LOCK_RE.test(name)) el.classList.remove(name);
+        });
       }
     });
   }
@@ -748,6 +822,7 @@
 
   function forceShow(el) {
     if (!el || !el.style || isNonRendered(el) || isAdSlot(el)) return;
+    if (el.hasAttribute && el.hasAttribute('hidden')) el.removeAttribute('hidden');
     setImportant(el, 'display', revealDisplay(el));
     setImportant(el, 'visibility', 'visible');
     setImportant(el, 'opacity', '1');
@@ -931,6 +1006,59 @@
     return added;
   }
 
+  function longestArticleBody(doc) {
+    var best = '';
+    var scripts = doc.querySelectorAll ? doc.querySelectorAll('script[type="application/ld+json"]') : [];
+    function walk(node) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+        return;
+      }
+      if (typeof node.articleBody === 'string' && node.articleBody.length > best.length) best = node.articleBody;
+      Object.keys(node).forEach(function (key) { walk(node[key]); });
+    }
+    Array.prototype.forEach.call(scripts, function (script) {
+      try {
+        walk(JSON.parse(script.textContent || ''));
+      } catch (err) {
+        /* JSON-LD ilegible. */
+      }
+    });
+    return best.replace(/\s+/g, ' ').trim();
+  }
+
+  function fillFromJsonLd(doc) {
+    var body = longestArticleBody(doc);
+    if (body.length < 500) return 0;
+    var article = null;
+    try {
+      article = doc.querySelector('article, [itemprop="articleBody"]');
+    } catch (err) {
+      article = null;
+    }
+    if (!article || textLength(article) >= 600) return 0;
+    if (article.querySelector('[data-abp-jsonld]')) return 0;
+    var holder = doc.createElement('div');
+    holder.setAttribute('data-abp-jsonld', '1');
+    var parts = body.split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ«"])/);
+    if (parts.length < 2) parts = [body];
+    parts.forEach(function (part) {
+      var text = String(part || '').trim();
+      if (text.length < 40) return;
+      var p = doc.createElement('p');
+      p.textContent = text;
+      holder.appendChild(p);
+    });
+    if (!holder.childNodes.length) {
+      var only = doc.createElement('p');
+      only.textContent = body;
+      holder.appendChild(only);
+    }
+    article.appendChild(holder);
+    return holder.querySelectorAll('p').length;
+  }
+
   function observeOptions() {
     return {
       childList: true,
@@ -997,7 +1125,9 @@
     applySelectors(doc, unique(unblurSelectors), unblurElement);
     applySelectors(doc, unique(unlimitSelectors), unlimitElement);
 
-    if (removed > 0 || settings.stickyScroll) {
+    if (settings.siteEnabled !== false) revealed += fillFromJsonLd(doc);
+
+    if (removed > 0 || revealed > 0 || settings.stickyScroll) {
       softenArticle(doc);
       restoreScroll(doc);
     }
