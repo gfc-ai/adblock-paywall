@@ -2,7 +2,7 @@
   'use strict';
   var APP_CONFIG = {
     feedbackWebhookUrl: 'https://api2.cursor.sh/automations/webhook/9b2d7b8b-1b80-59e5-8cc2-44d0125748cb',
-    updateBaseUrl: 'https://updates.example.com/adblock-paywall',
+    updateBaseUrl: 'https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases',
     nativeHostName: 'com.gfelix.adblock_updater',
     updateCheckMinutes: 360
   };

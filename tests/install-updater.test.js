@@ -32,6 +32,6 @@ test('escribe el manifiesto nativo con el id fijo y copia la extensión', () => 
   assert.equal(fs.statSync(nmh.path).mode & 0o111, 0o111);
   const config = JSON.parse(fs.readFileSync(path.join(home, 'Library', 'Application Support', 'AdblockPaywall', 'config.json'), 'utf8'));
   assert.equal(config.installDir, installDir);
-  assert.equal(config.updateManifestUrl, 'https://updates.example.com/adblock-paywall/latest.json');
+  assert.equal(config.updateManifestUrl, 'https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/latest.json');
   assert.equal(fs.readFileSync(path.join(installDir, 'hola.txt'), 'utf8'), 'ok');
 });
