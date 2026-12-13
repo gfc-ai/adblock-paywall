@@ -1,0 +1,176 @@
+{
+  "elpais.com": {
+    "remove": [".tp-modal", ".tp-backdrop", ".tp-container-inner", "#ctn_freemium_article", ".paywall", ".fc-ab-root"],
+    "unblur": [".articulo-cuerpo", ".a_c", "article"],
+    "unlimit": [".articulo-cuerpo", ".a_c", "article"],
+    "removeClasses": { "html": ["tp-modal-open"], "body": ["tp-modal-open", "no-scroll"] }
+  },
+  "elmundo.es": {
+    "remove": [".ue-c-article__premium", ".ue-l-article__paywall", "#ue-paywall", ".paywall"],
+    "unblur": ["article", ".ue-c-article__body"],
+    "unlimit": ["article", ".ue-c-article__body"],
+    "removeClasses": { "html": ["no-scroll"], "body": ["no-scroll", "modal-open"] }
+  },
+  "abc.es": {
+    "remove": [".voc-paywall", ".voc-paywall-notice", ".paywall"],
+    "unblur": ["article", ".voc-article"],
+    "unlimit": ["article", ".voc-article"]
+  },
+  "lavanguardia.com": {
+    "remove": [".tp-modal", ".tp-backdrop", ".paywall"],
+    "unblur": ["article", ".article-body"],
+    "unlimit": ["article", ".article-body"],
+    "removeClasses": { "html": ["tp-modal-open"], "body": ["tp-modal-open"] }
+  },
+  "elconfidencial.com": {
+    "remove": ["#paywall", ".paywallNotice", ".paywall"],
+    "unblur": ["article", ".news-body"],
+    "unlimit": ["article", ".news-body"]
+  },
+  "elespanol.com": {
+    "remove": [".paywall", ".closed-content", ".tp-modal", ".tp-backdrop"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "eldiario.es": {
+    "remove": [".paywall", ".news-member-notice", ".edi-paywall"],
+    "unblur": ["article", ".article-body"],
+    "unlimit": ["article", ".article-body"]
+  },
+  "marca.com": {
+    "remove": [".ue-c-article__premium", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "as.com": {
+    "remove": [".ue-c-article__premium", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "20minutos.es": {
+    "remove": [".paywall", ".cookie-banner"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "publico.es": {
+    "remove": [".paywall", ".tp-modal"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "huffingtonpost.es": {
+    "remove": [".paywall", ".tp-modal", ".tp-backdrop"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "cincodias.elpais.com": {
+    "remove": [".tp-modal", ".tp-backdrop", ".paywall"],
+    "unblur": ["article", ".articulo-cuerpo"],
+    "unlimit": ["article", ".articulo-cuerpo"]
+  },
+  "expansion.com": {
+    "remove": [".ue-c-article__premium", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "nytimes.com": {
+    "remove": ["#gateway-content", "[data-testid=\"inline-barrier\"]", "[data-testid=\"paywall\"]", "[data-testid=\"paywall-wrapper\"]"],
+    "unblur": ["article", "section[name=\"articleBody\"]"],
+    "unlimit": ["article", "section[name=\"articleBody\"]"]
+  },
+  "washingtonpost.com": {
+    "remove": ["#wall-drawer", "[data-qa=\"paywall\"]", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "bloomberg.com": {
+    "remove": ["#graphics-paywall-overlay", ".paywall-inline-tout", "[class*=\"paywall\"]"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "wsj.com": {
+    "remove": [".snippet-promotion", "#cx-candybar", ".wsj-paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "ft.com": {
+    "remove": [".o-barrier", "#barrier-page", ".barrier"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "economist.com": {
+    "remove": ["#tp-modal", ".tp-modal", ".tp-backdrop", "#subscription-barrier"],
+    "unblur": ["article"],
+    "unlimit": ["article"],
+    "removeClasses": { "html": ["tp-modal-open"], "body": ["tp-modal-open"] }
+  },
+  "theatlantic.com": {
+    "remove": [".c-paywall", "#paywall-banner", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "businessinsider.com": {
+    "remove": ["#paywall-wrapper", ".gate-alert", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "wired.com": {
+    "remove": [".paywall", "[data-testid=\"paywall\"]", ".tp-modal"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "theguardian.com": {
+    "remove": [".contributions-epic", "#sp_message_container", ".tp-modal"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "lemonde.fr": {
+    "remove": [".paywall", "#js-paywall", "#js-message-register", ".lmd-paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "lefigaro.fr": {
+    "remove": [".fig-premium", ".fig-paywall", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "reuters.com": {
+    "remove": [".paywall", "[data-testid=\"paywall\"]"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "latimes.com": {
+    "remove": [".paywall", ".tp-modal", ".tp-backdrop", "#metered-wall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "bostonglobe.com": {
+    "remove": [".paywall", ".meter-paywall", ".tp-modal"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "clarin.com": {
+    "remove": ["#c-paywall", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "lanacion.com.ar": {
+    "remove": [".ln-paywall", ".paywall"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "eluniversal.com.mx": {
+    "remove": [".paywall", "#piano-paywall", ".tp-modal"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "milenio.com": {
+    "remove": [".paywall", ".tp-modal"],
+    "unblur": ["article"],
+    "unlimit": ["article"]
+  },
+  "medium.com": {
+    "remove": ["[data-testid=\"paywall\"]"],
+    "unblur": ["article"],
+    "unlimit": ["article", ".meteredContent"]
+  }
+}

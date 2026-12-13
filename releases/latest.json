@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "url": "https://raw.githubusercontent.com/gfc-ai/adblock-paywall/main/releases/adblock-paywall-v1.0.0.zip",
+  "sha256": "c54ace44905ea31931c6d1fb81dca7e484996428a53289abc1b1199a8da66710",
+  "signature": "MEQCIBM4ttHs3v2jpIj1cns/KmJrFCt/W34rUvbnxVMefO9DAiAHiDke+vkSGQhF2LaBVYkcAt4p1sRPWYtn9q54pOPRvA==",
+  "changelog": "- Bloqueo de red con `declarativeNetRequest`: dominios de anuncio y rastreo derivados de EasyList, EasyPrivacy y EasyList Spanish, más una lista fija de redes conocidas, dentro del cupo estático de MV3.\n- Filtro cosmético genérico y por sitio.\n- Limpieza de muros suaves (overlays, cookies, scroll, desenfoque y altura recortada), con reglas para varios medios españoles e internacionales, y bloqueo de scripts de Piano, Poool y otros vendors.\n- Interruptor por sitio.\n- Formulario de feedback al webhook, con diagnóstico opcional.\n- Actualización en un clic mediante el host nativo `com.gfelix.adblock_updater`, con firma ECDSA y copia de la versión anterior."
+}
