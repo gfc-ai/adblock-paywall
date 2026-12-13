@@ -29,7 +29,8 @@
     payload.counts = {
       requestsBlocked: count(counts.requestsBlocked),
       cosmeticHidden: count(counts.cosmeticHidden),
-      overlaysRemoved: count(counts.overlaysRemoved)
+      overlaysRemoved: count(counts.overlaysRemoved),
+      revealedHiddenParagraphs: count(counts.revealedHiddenParagraphs)
     };
     payload.matchedSiteRules = (source.matchedSiteRules || []).slice(0, 20).map(function (rule) {
       return String(rule).slice(0, 253);

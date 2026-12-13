@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Desenfoque</title>
+  <style>
+    .blurred { filter: blur(6px); }
+  </style>
+</head>
+<body>
+  <article>
+    <div class="blurred">
+      <p>El texto desenfocado sigue en el DOM y el filtro blur no debería impedir leerlo cuando el muro es solo visual.</p>
+      <p>El segundo párrafo del bloque borroso también forma parte del artículo y tiene que quedar nítido.</p>
+    </div>
+  </article>
+</body>
+</html>

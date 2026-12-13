@@ -8,6 +8,8 @@
     removed: 0,
     hidden: 0,
     matched: [],
+    revealed: 0,
+    revealedSeen: new WeakSet(),
     snippets: [],
     errors: [],
     siteRules: {},
@@ -42,9 +44,12 @@
       var result = PaywallCleaner.cleanDocument(document, {
         hostname: location.hostname,
         siteRules: state.siteRules,
-        stickyScroll: state.stickyScroll
+        stickyScroll: state.stickyScroll,
+        siteEnabled: true,
+        revealedSeen: state.revealedSeen
       });
       state.removed += result.overlaysRemoved;
+      state.revealed += result.revealedHiddenParagraphs || 0;
       if (result.matchedSiteRules && result.matchedSiteRules.length) {
         state.matched = result.matchedSiteRules;
       }
@@ -121,6 +126,7 @@
         ok: true,
         cosmeticHidden: state.hidden,
         overlaysRemoved: state.removed,
+        revealedHiddenParagraphs: state.revealed,
         matchedSiteRules: state.matched,
         detectedPaywallHints: Diagnostics.collectPaywallHints(document, state.vendorDomains),
         overlayHtmlSnippet: state.snippets.join('\n').slice(0, 5000),

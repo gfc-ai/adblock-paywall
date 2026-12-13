@@ -31,18 +31,14 @@
   </section>
   <p id="update-error" class="muted" hidden></p>
   <p id="host" class="muted"></p>
-  <button id="feedback-open" type="button" class="primary">Enviar feedback</button>
-  <form id="feedback" hidden>
+  <form id="feedback">
     <label for="comment">Qué falla en esta página</label>
     <textarea id="comment" rows="4" maxlength="4000" placeholder="El muro sigue, el anuncio no se oculta…"></textarea>
     <label class="check">
       <input id="diagnostics" type="checkbox" checked>
       Incluir datos de diagnóstico
     </label>
-    <div class="row">
-      <button id="send" type="button" class="primary">Enviar</button>
-      <button id="cancel" type="button">Cancelar</button>
-    </div>
+    <button id="send" type="submit" class="primary">Enviar feedback</button>
     <p id="feedback-status" class="status" role="status"></p>
   </form>
   <script src="../config.js"></script>

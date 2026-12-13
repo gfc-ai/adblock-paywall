@@ -42,7 +42,7 @@ test('el payload omite el diagnóstico cuando el usuario lo desmarca', () => {
     domain: 'elpais.com',
     userAgent: 'ua',
     siteEnabled: true,
-    counts: { requestsBlocked: 3, cosmeticHidden: 1, overlaysRemoved: 2 },
+    counts: { requestsBlocked: 3, cosmeticHidden: 1, overlaysRemoved: 2, revealedHiddenParagraphs: 4 },
     matchedSiteRules: ['elpais.com'],
     overlayHtmlSnippet: 'y'.repeat(9000),
     consoleErrors: ['e1']
@@ -50,6 +50,7 @@ test('el payload omite el diagnóstico cuando el usuario lo desmarca', () => {
   assert.equal(full.comment.length, 4000);
   assert.equal(full.overlayHtmlSnippet.length, 5000);
   assert.equal(full.counts.requestsBlocked, 3);
+  assert.equal(full.counts.revealedHiddenParagraphs, 4);
   assert.equal(full.siteEnabled, true);
   assert.deepEqual(full.matchedSiteRules, ['elpais.com']);
 });

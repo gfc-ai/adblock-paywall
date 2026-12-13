@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- En cualquier sitio, si el texto del artículo ya está en la página pero el CSS lo esconde (display, visibilidad, altura recortada, line-clamp, desenfoque, máscara o un degradado), se vuelve a mostrar. Solo actúa dentro del artículo y cuando el sitio está activado.
+- El formulario de feedback del popup queda siempre a la vista: un cuadro, la casilla de diagnóstico y el botón Enviar feedback. `[hidden]` ya no lo pisa el CSS.
+
 ## 1.0.3
 
 - En El Español, Invertia y el resto de secciones, el texto que ya viene en la página deja de borrarse: `.content-not-granted-paywall` se muestra (el CSS de la web lo tenía en `display: none`) y se vigila si el sitio vuelve a cerrarlo.
