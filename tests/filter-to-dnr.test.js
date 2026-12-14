@@ -6,6 +6,8 @@ const {
   parseDenyText,
   parseFilterLine,
   selectDomains,
+  applicableDomains,
+  isDenied,
   domainsToBlockRules,
   vendorsToRules,
   assertRuleSet,
@@ -51,6 +53,7 @@ test('las reglas DNR bloquean sin regex y con ids únicos', () => {
   assert.equal(rules.length, 2);
   assert.equal(rules[0].id, 5);
   assert.equal(rules[0].condition.urlFilter, '||doubleclick.net^');
+  assert.equal(rules[0].condition.domainType, 'thirdParty');
   assert.deepEqual(rules[0].condition.excludedResourceTypes, ['main_frame']);
   assert.equal(rules[0].condition.regexFilter, undefined);
   assert.equal(nextId, 7);
@@ -59,4 +62,10 @@ test('las reglas DNR bloquean sin regex y con ids únicos', () => {
   assert.deepEqual(vendors.rules[0].condition.resourceTypes, ['script', 'xmlhttprequest', 'sub_frame', 'other', 'ping']);
   assertRuleSet(rules.concat(vendors.rules));
   assert.equal(chunkRules(rules, 1).length, 2);
+  const denyFile = parseDenyText(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'domain-denylist.txt'), 'utf8'));
+  assert.equal(isDenied('tce.alicdn.com', denyFile), true);
+  assert.equal(isDenied('aliexpress.com', denyFile), true);
+  assert.equal(isDenied('mmstat.com', denyFile), false);
+  assert.deepEqual(applicableDomains(['tce.alicdn.com', 'doubleclick.net'], denyFile), ['doubleclick.net']);
+  assert.equal(rules.some((rule) => rule.condition.regexFilter), false);
 });

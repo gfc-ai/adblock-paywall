@@ -123,18 +123,18 @@
 
   function scrollLocked(doc) {
     var nodes = [doc.documentElement, doc.body];
+    var inlineOrClass = false;
+    var paywallClass = false;
     for (var i = 0; i < nodes.length; i += 1) {
       var el = nodes[i];
       if (!el) continue;
-      var cs = styleOf(el);
-      if (cs && (/hidden|clip/.test(cs.overflow || '') || /hidden|clip/.test(cs.overflowY || '') || cs.position === 'fixed')) {
-        return true;
-      }
       var inline = (el.getAttribute && el.getAttribute('style')) || '';
-      if (/overflow(-y)?\s*:\s*(hidden|clip)/i.test(inline) || /position\s*:\s*fixed/i.test(inline)) return true;
-      if (SCROLL_CLASS_RE.test(classText(el))) return true;
+      if (/overflow(-y)?\s*:\s*(hidden|clip)/i.test(inline) || /position\s*:\s*fixed/i.test(inline)) inlineOrClass = true;
+      var classes = classText(el);
+      if (SCROLL_CLASS_RE.test(classes)) inlineOrClass = true;
+      if (/paywall/.test(classes)) paywallClass = true;
     }
-    return false;
+    return { active: inlineOrClass, paywallClass: paywallClass };
   }
 
   function coverage(el, doc) {
@@ -195,7 +195,7 @@
       signals.push('overlay');
       strong.push('overlay');
     }
-    if (locked) signals.push('scroll-locked');
+    if (locked.active && (overlay || vendors.length || hard || locked.paywallClass)) signals.push('scroll-locked');
     if (hard) {
       signals.push('hard-paywall');
       strong.push('hard-paywall');

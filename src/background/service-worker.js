@@ -46,17 +46,21 @@ if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
 
 async function matchedForTab(tabId) {
   var best = 0;
-  var queries = [{ tabId: tabId, scoped: true }, { scoped: false }];
-  for (var i = 0; i < queries.length; i += 1) {
-    try {
-      var filter = queries[i].scoped ? { tabId: tabId } : {};
-      var matched = await chrome.declarativeNetRequest.getMatchedRules(filter);
-      var list = matched && matched.rulesMatchedInfo ? matched.rulesMatchedInfo : [];
-      var count = BlockedCount.countMatchesForTab(list, tabId, queries[i].scoped);
-      if (count > best) best = count;
-    } catch (err) {
-      /* getMatchedRules solo existe en extensiones descomprimidas con feedback. */
-    }
+  try {
+    var scoped = await chrome.declarativeNetRequest.getMatchedRules({ tabId: tabId });
+    var scopedList = scoped && scoped.rulesMatchedInfo ? scoped.rulesMatchedInfo : [];
+    best = BlockedCount.countMatchesForTab(scopedList, tabId, true);
+  } catch (err) {
+    /* getMatchedRules solo existe en extensiones descomprimidas con feedback. */
+  }
+  if (best > 0) return best;
+  try {
+    var all = await chrome.declarativeNetRequest.getMatchedRules({});
+    var allList = all && all.rulesMatchedInfo ? all.rulesMatchedInfo : [];
+    var count = BlockedCount.countMatchesForTab(allList, tabId, false);
+    if (count > best) best = count;
+  } catch (err) {
+    /* Sin el permiso de feedback no hay recuento reciente. */
   }
   return best;
 }
@@ -260,7 +264,8 @@ async function sendAutoFeedback(message) {
     overlayHtmlSnippet: message.overlayHtmlSnippet || '',
     consoleErrors: message.consoleErrors || [],
     hardPaywallDetected: input.hardPaywall,
-    detectedSignals: message.detectedSignals || []
+    detectedSignals: message.detectedSignals || [],
+    perf: message.perf || {}
   });
   var response = await fetch(APP_CONFIG.feedbackWebhookUrl, {
     method: 'POST',

@@ -45,6 +45,12 @@
       return String(error).slice(0, 500);
     });
     payload.hardPaywallDetected = Boolean(source.hardPaywallDetected);
+    var perf = source.perf || {};
+    payload.perf = {
+      contentScriptMs: count(perf.contentScriptMs),
+      scans: count(perf.scans),
+      mutations: count(perf.mutations)
+    };
     if (source.reportType === 'auto' || source.detectedSignals) {
       payload.detectedSignals = (source.detectedSignals || []).slice(0, 8).map(function (signal) {
         return String(signal).slice(0, 40);

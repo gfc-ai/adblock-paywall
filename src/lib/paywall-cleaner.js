@@ -192,25 +192,45 @@
     return false;
   }
 
+  var scanRoots = null;
+
+  function collectScanRoots(doc) {
+    var roots = [doc];
+    function walk(root) {
+      var all;
+      try {
+        all = root.querySelectorAll('*');
+      } catch (err) {
+        return;
+      }
+      Array.prototype.forEach.call(all, function (el) {
+        if (!el.shadowRoot) return;
+        roots.push(el.shadowRoot);
+        walk(el.shadowRoot);
+      });
+    }
+    walk(doc);
+    return roots;
+  }
+
   function queryAllDeep(root, selector) {
     var out = [];
     if (!root || !root.querySelectorAll) return out;
-    var found;
-    try {
-      found = root.querySelectorAll(selector);
-    } catch (err) {
+    var roots = scanRoots && (root === scanRoots[0] || root.nodeType === 9) ? scanRoots : null;
+    if (!roots) {
+      try {
+        Array.prototype.forEach.call(root.querySelectorAll(selector), function (el) { out.push(el); });
+      } catch (err) {
+        return out;
+      }
       return out;
     }
-    Array.prototype.forEach.call(found, function (el) { out.push(el); });
-    var all;
-    try {
-      all = root.querySelectorAll('*');
-    } catch (err) {
-      return out;
-    }
-    Array.prototype.forEach.call(all, function (el) {
-      if (!el.shadowRoot) return;
-      queryAllDeep(el.shadowRoot, selector).forEach(function (hit) { out.push(hit); });
+    roots.forEach(function (scope) {
+      try {
+        Array.prototype.forEach.call(scope.querySelectorAll(selector), function (el) { out.push(el); });
+      } catch (err) {
+        /* Selector no aplicable en este árbol. */
+      }
     });
     return out;
   }
@@ -544,14 +564,29 @@
 
   var SCROLL_LOCK_RE = /no-scroll|noscroll|overflow-hidden|modal-open|paywall-locked|scroll-lock|disable-scroll|blocked-scroll|fixed-body/;
 
-  function styleState(el) {
-    var view = el && el.ownerDocument && el.ownerDocument.defaultView;
-    if (!view || !view.getComputedStyle) return null;
-    try {
-      return view.getComputedStyle(el);
-    } catch (err) {
-      return null;
+  function hasScrollLockClass(doc) {
+    var nodes = [doc.documentElement, doc.body];
+    for (var i = 0; i < nodes.length; i += 1) {
+      var el = nodes[i];
+      if (!el) continue;
+      if (SCROLL_LOCK_RE.test(classText(el))) return true;
+      if (!el.classList) continue;
+      for (var c = 0; c < SCROLL_CLASSES.length; c += 1) {
+        if (el.classList.contains(SCROLL_CLASSES[c])) return true;
+      }
     }
+    return false;
+  }
+
+  function hasInlineScrollLock(doc) {
+    var nodes = [doc.documentElement, doc.body];
+    for (var i = 0; i < nodes.length; i += 1) {
+      var el = nodes[i];
+      if (!el || !el.getAttribute) continue;
+      var inline = el.getAttribute('style') || '';
+      if (/overflow(-y)?\s*:\s*(hidden|clip)/i.test(inline) || /position\s*:\s*fixed/i.test(inline)) return true;
+    }
+    return false;
   }
 
   function restoreScroll(doc) {
@@ -561,16 +596,9 @@
         var value = el.style.getPropertyValue(prop);
         if (/hidden|clip/.test(value)) setImportant(el, prop, 'visible');
       });
-      var computed = styleState(el);
-      if (computed && (/hidden|clip/.test(computed.overflow || '') || /hidden|clip/.test(computed.overflowY || ''))) {
-        setImportant(el, 'overflow', 'visible');
-        setImportant(el, 'overflow-y', 'visible');
-      }
-      if (el.style.position === 'fixed' || (computed && computed.position === 'fixed')) {
-        setImportant(el, 'position', 'static');
-      }
+      if (el.style.position === 'fixed') setImportant(el, 'position', 'static');
       var height = el.style.getPropertyValue('height');
-      if (height && height !== 'auto') setImportant(el, 'height', 'auto');
+      if (height && height !== 'auto' && hasScrollLockClass(doc)) setImportant(el, 'height', 'auto');
       if (el.classList) {
         Array.prototype.slice.call(el.classList).forEach(function (name) {
           if (SCROLL_CLASSES.indexOf(name) !== -1 || SCROLL_LOCK_RE.test(name)) el.classList.remove(name);
@@ -767,9 +795,9 @@
     return false;
   }
 
-  function findArticleRoot(doc) {
-    var paywalled = jsonLdPaywall(doc);
-    var selectors = ['article', '[itemprop="articleBody"]', 'main', '[role="main"]'];
+  function findArticleRoot(doc, broad) {
+    var selectors = ['article', '[itemprop="articleBody"]'];
+    if (broad) selectors.push('main', '[role="main"]');
     var best = null;
     var bestTotal = 0;
     selectors.forEach(function (selector) {
@@ -801,23 +829,7 @@
       }
       return best;
     }
-    var blocks;
-    try {
-      blocks = doc.querySelectorAll('div, section');
-    } catch (err) {
-      return null;
-    }
-    var dense = null;
-    var denseTotal = 0;
-    Array.prototype.forEach.call(blocks, function (el) {
-      if (isChromeRegion(el)) return;
-      var stats = contentStats(el);
-      var enough = stats.n >= 3 || (paywalled && stats.long >= 1 && stats.total >= 80);
-      if (!enough || stats.total <= denseTotal) return;
-      dense = el;
-      denseTotal = stats.total;
-    });
-    return dense;
+    return best;
   }
 
   function forceShow(el) {
@@ -946,9 +958,9 @@
     });
   }
 
-  function revealHiddenArticle(doc, seen) {
+  function revealHiddenArticle(doc, seen, broad) {
     if (!doc || !doc.body) return 0;
-    var root = findArticleRoot(doc);
+    var root = findArticleRoot(doc, broad);
     if (!root) return 0;
     var track = seen || new WeakSet();
     var targets = [];
@@ -958,15 +970,17 @@
     } catch (err) {
       return 0;
     }
-    Array.prototype.forEach.call(nodes, function (el) {
-      if (el === root || isNonRendered(el) || isAdSlot(el) || inSkippedRegion(el, root) || isSrOnly(el)) return;
+    var limit = Math.min(nodes.length, 250);
+    for (var i = 0; i < limit; i += 1) {
+      var el = nodes[i];
+      if (el === root || isNonRendered(el) || isAdSlot(el) || inSkippedRegion(el, root) || isSrOnly(el)) continue;
       var stats = el.tagName === 'DIV' ? contentStats(el) : null;
       var substantial = stats
         ? (stats.n >= 3 || (stats.long >= 1 && stats.total >= 80))
         : textLength(el) >= 80;
-      if (!substantial || !isEffectivelyHidden(el, root)) return;
+      if (!substantial || !isEffectivelyHidden(el, root)) continue;
       targets.push(el);
-    });
+    }
     if (!targets.length) return 0;
     var added = 0;
     function mark(el) {
@@ -1059,13 +1073,114 @@
     return holder.querySelectorAll('p').length;
   }
 
-  function observeOptions() {
-    return {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-user-access', 'data-paywall', 'data-locked']
-    };
+  var MARKER_SELECTOR = '[class*="paywall"], [id*="paywall"], [class*="regwall"], [id*="regwall"], [class*="not-granted"], [class*="premium-content"], [class*="subscribe-box"], [class*="full-suscriptor"], [data-paywall], [data-locked], [data-user-access="false"]';
+  var CONSENT_PROBE = '[class*="consent"], [id*="consent"], [class*="cookie"], [id*="cookie"], [class*="didomi"], [id*="didomi"], [class*="onetrust"], [id*="onetrust"], [class*="sp_"], [id^="sp_message"], [class*="qc-cmp"], [class*="gdpr"], [class*="usercentrics"]';
+  var RELEVANT_RE = /paywall|regwall|consent|cookie|didomi|onetrust|sp_message|sp_veil|qc-cmp|not-granted|premium-content|subscribe-box|full-suscriptor|piano|tinypass|closed-content/i;
+
+  function markerBlob(el) {
+    return ((el && el.id) || '') + ' ' + classText(el);
+  }
+
+  function hasPaywallMarker(doc) {
+    var nodes = [doc.documentElement, doc.body];
+    for (var i = 0; i < nodes.length; i += 1) {
+      if (nodes[i] && RELEVANT_RE.test(markerBlob(nodes[i])) && /paywall|regwall|not-granted|premium|subscribe|closed-content|full-suscriptor/i.test(markerBlob(nodes[i]))) {
+        return true;
+      }
+    }
+    try {
+      return !!(doc.querySelector && doc.querySelector(MARKER_SELECTOR));
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function vendorScriptPresent(doc, domains) {
+    if (!domains || !domains.length || !doc.querySelectorAll) return false;
+    var scripts;
+    try {
+      scripts = doc.querySelectorAll('script[src]');
+    } catch (err) {
+      return false;
+    }
+    var limit = Math.min(scripts.length, 40);
+    for (var i = 0; i < limit; i += 1) {
+      var src = scripts[i].getAttribute('src') || '';
+      for (var d = 0; d < domains.length; d += 1) {
+        if (domains[d] && src.indexOf(domains[d]) !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+  function articleLooksTruncated(article) {
+    var nodes;
+    try {
+      nodes = article.querySelectorAll('p, div, h2, h3, section');
+    } catch (err) {
+      return false;
+    }
+    var limit = Math.min(nodes.length, 40);
+    for (var i = 0; i < limit; i += 1) {
+      var el = nodes[i];
+      if (textLength(el) < 80) continue;
+      if (el.hasAttribute && el.hasAttribute('hidden')) return true;
+      var style = (el.getAttribute && el.getAttribute('style')) || '';
+      if (/display\s*:\s*none|visibility\s*:\s*hidden|max-height\s*:\s*\d|filter\s*:[^;]*blur|-webkit-line-clamp\s*:\s*[1-9]/i.test(style)) return true;
+      if (isVisuallyHidden(el)) return true;
+    }
+    return false;
+  }
+
+  function paywallSignals(doc, options) {
+    var settings = options || {};
+    var reasons = [];
+    if (!doc) return { active: false, reasons: reasons };
+    if (matchingSiteRules(settings.hostname, settings.siteRules).length) reasons.push('site-rule');
+    if (jsonLdPaywall(doc)) reasons.push('json-ld');
+    if (vendorScriptPresent(doc, settings.vendorDomains)) reasons.push('vendor');
+    if (hasPaywallMarker(doc)) reasons.push('marker');
+    if (!reasons.length && doc.querySelectorAll) {
+      var articles;
+      try {
+        articles = doc.querySelectorAll('article, [itemprop="articleBody"]');
+      } catch (err) {
+        articles = [];
+      }
+      if (articles.length > 0 && articles.length <= 2 && articleLooksTruncated(articles[0])) {
+        reasons.push('truncated-article');
+      }
+    }
+    return { active: reasons.length > 0, reasons: reasons };
+  }
+
+  function consentPresent(doc) {
+    try {
+      return !!(doc.querySelector && doc.querySelector(CONSENT_PROBE));
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function nodeLooksRelevant(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (RELEVANT_RE.test(markerBlob(node))) return true;
+    if (node.tagName === 'ARTICLE') return true;
+    if (node.shadowRoot) {
+      try {
+        if (node.shadowRoot.querySelector('[class*="didomi"], [class*="paywall"], [class*="consent"], [role="dialog"]')) return true;
+      } catch (err) {
+        /* Shadow no consultable. */
+      }
+    }
+    if (node.querySelector && node.childElementCount) {
+      try {
+        if (node.querySelector('article, [class*="paywall"], [id*="paywall"], [class*="consent"], [id*="didomi"], [class*="cookie"], #didomi-host, .onetrust-pc-dark-filter')) return true;
+      } catch (err) {
+        return false;
+      }
+    }
+    return false;
   }
 
   function cleanDocument(doc, options) {
@@ -1073,9 +1188,15 @@
     var captured = [];
     var removed = 0;
     var revealed = 0;
-    if (settings.siteEnabled !== false) {
-      revealed = revealHiddenArticle(doc, settings.revealedSeen);
-    }
+    var signalInfo = settings.siteEnabled === false ? { active: false, reasons: [] } : paywallSignals(doc, settings);
+    var allowReveal = signalInfo.active;
+    var broad = signalInfo.reasons.indexOf('json-ld') !== -1
+      || signalInfo.reasons.indexOf('site-rule') !== -1
+      || signalInfo.reasons.indexOf('vendor') !== -1
+      || signalInfo.reasons.indexOf('marker') !== -1;
+    scanRoots = collectScanRoots(doc);
+    try {
+    if (allowReveal) revealed = revealHiddenArticle(doc, settings.revealedSeen, broad);
     var matched = matchingSiteRules(settings.hostname, settings.siteRules);
     var removeSelectors = GENERIC_REMOVE.slice();
     var unblurSelectors = [];
@@ -1098,11 +1219,13 @@
       });
     });
 
-    revealArticleWrappers(doc);
-    applySelectors(doc, unique(revealSelectors), function (el) {
-      if (isArticleContentWrapper(el)) revealArticleWrapper(el);
-      else revealNode(el);
-    });
+    if (allowReveal) revealArticleWrappers(doc);
+    if (allowReveal || revealSelectors.length) {
+      applySelectors(doc, unique(revealSelectors), function (el) {
+        if (isArticleContentWrapper(el)) revealArticleWrapper(el);
+        else revealNode(el);
+      });
+    }
     attributeRules.forEach(function (groups) {
       Object.keys(groups || {}).forEach(function (selector) {
         var attrs = groups[selector] || {};
@@ -1119,122 +1242,252 @@
     unique(removeSelectors).forEach(function (selector) {
       removed += removeSelector(doc, selector, captured);
     });
-    removed += removeFullViewportConsent(doc, captured);
-    stripConsentScrollLocks(doc);
-
-    applySelectors(doc, unique(unblurSelectors), unblurElement);
-    applySelectors(doc, unique(unlimitSelectors), unlimitElement);
-
-    if (settings.siteEnabled !== false) revealed += fillFromJsonLd(doc);
-
-    if (removed > 0 || revealed > 0 || settings.stickyScroll) {
-      softenArticle(doc);
-      restoreScroll(doc);
+    if (removed > 0 || consentPresent(doc) || allowReveal) {
+      removed += removeFullViewportConsent(doc, captured);
     }
+    if (removed > 0 || hasConsentScrollLock(doc)) stripConsentScrollLocks(doc);
+
+    if (unblurSelectors.length) applySelectors(doc, unique(unblurSelectors), unblurElement);
+    if (unlimitSelectors.length) applySelectors(doc, unique(unlimitSelectors), unlimitElement);
+
+    if (allowReveal) revealed += fillFromJsonLd(doc);
+
+    var acted = removed > 0 || revealed > 0 || settings.stickyScroll;
+    if (acted && allowReveal) softenArticle(doc);
+    var scrollRestored = acted && (hasScrollLockClass(doc) || hasInlineScrollLock(doc));
+    if (scrollRestored) restoreScroll(doc);
 
     return {
       overlaysRemoved: removed,
       revealedHiddenParagraphs: revealed,
       matchedSiteRules: unique(matched.map(function (entry) { return entry.site; })),
-      scrollRestored: removed > 0 || Boolean(settings.stickyScroll),
+      paywallSignals: signalInfo.reasons,
+      scrollRestored: scrollRestored,
       captured: captured
     };
+    } finally {
+      scanRoots = null;
+    }
   }
 
-  function watchMutations(doc, run, debounceMs) {
+  function watchMutations(doc, run, debounceMs, options) {
     var view = doc.defaultView;
-    if (!view || !view.MutationObserver || !doc.documentElement) {
-      return { disconnect: function () {} };
-    }
-    var delay = debounceMs || 50;
+    var idle = { disconnect: function () {}, active: function () { return false; }, arm: function () {} };
+    if (!view || !view.MutationObserver || !doc.documentElement) return idle;
+    var settings = options || {};
+    var delay = debounceMs === undefined ? 200 : debounceMs;
+    var idleMs = settings.idleMs === undefined ? 8000 : settings.idleMs;
+    var maxMs = settings.maxMs === undefined ? 20000 : settings.maxMs;
+    var maxScans = settings.maxScans === undefined ? 8 : settings.maxScans;
     var scheduled = false;
     var cleaning = false;
     var pending = false;
     var stopped = false;
-    var bodyClassObserved = false;
+    var sawWork = false;
+    var scans = 0;
+    var idleTimer = null;
+    var started = Date.now();
     var observedShadows = typeof WeakSet === 'function' ? new WeakSet() : null;
+    var observedAttr = typeof WeakSet === 'function' ? new WeakSet() : null;
+    var attrObserver = null;
 
-    var childObserver = new view.MutationObserver(function () {
+    function stop() {
       if (stopped) return;
-      if (cleaning) {
-        pending = true;
+      stopped = true;
+      childObserver.disconnect();
+      classObserver.disconnect();
+      if (attrObserver) attrObserver.disconnect();
+      if (idleTimer) view.clearTimeout(idleTimer);
+      idleTimer = null;
+    }
+
+    function armIdle() {
+      if (stopped) return;
+      if (idleTimer) view.clearTimeout(idleTimer);
+      var wait = sawWork ? Math.max(0, maxMs - (Date.now() - started)) : idleMs;
+      if (wait <= 0) {
+        stop();
         return;
       }
-      schedule();
-    });
+      idleTimer = view.setTimeout(stop, wait);
+    }
 
-    var classObserver = new view.MutationObserver(function () {
-      if (stopped || !hasConsentScrollLock(doc)) return;
-      if (cleaning) {
-        pending = true;
-        return;
+    function noteMutations(records) {
+      if (settings.onMutations) settings.onMutations(records ? records.length : 0);
+    }
+
+    function attachShadow(root) {
+      if (!root || (observedShadows && observedShadows.has(root))) return;
+      try {
+        childObserver.observe(root, { childList: true, subtree: true });
+        if (observedShadows) observedShadows.add(root);
+      } catch (err) {
+        /* El shadow puede cerrarse. */
       }
-      schedule();
-    });
+    }
 
-    function attachShadows(root) {
-      if (!observedShadows || !root || !root.querySelectorAll) return;
+    function attachExistingShadows() {
       var all;
       try {
-        all = root.querySelectorAll('*');
+        all = doc.querySelectorAll('*');
       } catch (err) {
         return;
       }
       Array.prototype.forEach.call(all, function (el) {
-        if (!el.shadowRoot || observedShadows.has(el.shadowRoot)) return;
-        try {
-          childObserver.observe(el.shadowRoot, observeOptions());
-          observedShadows.add(el.shadowRoot);
-        } catch (err) {
-          return;
-        }
-        attachShadows(el.shadowRoot);
+        if (el.shadowRoot) attachShadow(el.shadowRoot);
       });
     }
 
-    function observeLockClasses() {
-      try {
-        classObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['class'] });
-      } catch (err) {
-        /* Sin documento no hay clase de scroll que vigilar. */
+    function ensureAttrWatch() {
+      if (!sawWork || stopped) return;
+      if (!attrObserver) {
+        attrObserver = new view.MutationObserver(function (records) {
+          if (stopped) return;
+          noteMutations(records);
+          if (cleaning) {
+            pending = true;
+            return;
+          }
+          schedule();
+        });
       }
-      if (!doc.body || bodyClassObserved) return;
+      var roots = [];
       try {
-        classObserver.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
-        bodyClassObserved = true;
+        roots = doc.querySelectorAll('article, [itemprop="articleBody"]');
       } catch (err) {
-        /* El body puede no existir en document_start. */
+        roots = [];
       }
+      if (!roots.length && doc.body) roots = [doc.body];
+      Array.prototype.forEach.call(roots, function (el) {
+        if (observedAttr && observedAttr.has(el)) return;
+        try {
+          attrObserver.observe(el, {
+            attributes: true,
+            subtree: true,
+            attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-user-access', 'data-paywall', 'data-locked']
+          });
+          if (observedAttr) observedAttr.add(el);
+        } catch (err) {
+          /* Sin nodo no hay estilo que vigilar. */
+        }
+      });
     }
+
+    function arm() {
+      if (stopped) return;
+      sawWork = true;
+      ensureAttrWatch();
+      armIdle();
+    }
+
+    function classMatters(el) {
+      var text = classText(el);
+      return hasConsentScrollLock(doc) || SCROLL_LOCK_RE.test(text) || /paywall|closed-content|didomi-popup-open|sp-message-open/.test(text);
+    }
+
+    var childObserver = new view.MutationObserver(function (records) {
+      if (stopped) return;
+      noteMutations(records);
+      var relevant = sawWork;
+      var addedShadow = false;
+      if (!relevant) {
+        for (var i = 0; i < records.length && !relevant; i += 1) {
+          var nodes = records[i].addedNodes || [];
+          for (var n = 0; n < nodes.length; n += 1) {
+            if (nodes[n] && nodes[n].shadowRoot) addedShadow = true;
+            if (nodeLooksRelevant(nodes[n])) relevant = true;
+          }
+        }
+      } else {
+        for (var r = 0; r < records.length; r += 1) {
+          var extra = records[r].addedNodes || [];
+          for (var a = 0; a < extra.length; a += 1) {
+            if (extra[a] && extra[a].shadowRoot) addedShadow = true;
+          }
+        }
+      }
+      if (addedShadow) {
+        records.forEach(function (record) {
+          Array.prototype.forEach.call(record.addedNodes || [], function (node) {
+            if (node && node.shadowRoot) attachShadow(node.shadowRoot);
+          });
+        });
+      }
+      if (!relevant) return;
+      if (cleaning) {
+        pending = true;
+        return;
+      }
+      schedule();
+    });
+
+    var classObserver = new view.MutationObserver(function (records) {
+      if (stopped) return;
+      noteMutations(records);
+      var relevant = sawWork;
+      if (!relevant) {
+        for (var i = 0; i < records.length; i += 1) {
+          if (classMatters(records[i].target)) relevant = true;
+        }
+      }
+      if (!relevant) return;
+      if (cleaning) {
+        pending = true;
+        return;
+      }
+      schedule();
+    });
 
     function schedule() {
       if (stopped || scheduled) return;
+      if (scans >= maxScans || Date.now() - started > maxMs) {
+        stop();
+        return;
+      }
       scheduled = true;
       view.setTimeout(function () {
-        scheduled = false;
-        if (stopped) return;
-        cleaning = true;
-        pending = false;
-        try {
-          run();
-          attachShadows(doc);
-          observeLockClasses();
-        } finally {
-          cleaning = false;
+        function fire() {
+          scheduled = false;
+          if (stopped) return;
+          cleaning = true;
+          pending = false;
+          scans += 1;
+          var result;
+          try {
+            result = run();
+          } finally {
+            cleaning = false;
+          }
+          if (result && (result.overlaysRemoved || result.revealedHiddenParagraphs || (result.paywallSignals && result.paywallSignals.length) || (result.matchedSiteRules && result.matchedSiteRules.length))) {
+            sawWork = true;
+            ensureAttrWatch();
+          }
           if (pending && !stopped) schedule();
+          else armIdle();
         }
+        if (view.requestIdleCallback) view.requestIdleCallback(fire, { timeout: Math.max(delay, 1) + 400 });
+        else fire();
       }, delay);
     }
 
-    childObserver.observe(doc.documentElement, observeOptions());
-    attachShadows(doc);
-    observeLockClasses();
+    try {
+      childObserver.observe(doc.documentElement, { childList: true, subtree: true });
+    } catch (err) {
+      return idle;
+    }
+    try {
+      classObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['class'] });
+      if (doc.body) classObserver.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+    } catch (err) {
+      /* El body puede no existir en document_start. */
+    }
+    attachExistingShadows();
+    if (paywallSignals(doc, settings.getOptions ? settings.getOptions() : settings).active) arm();
+    else armIdle();
     return {
-      disconnect: function () {
-        stopped = true;
-        childObserver.disconnect();
-        classObserver.disconnect();
-      }
+      disconnect: stop,
+      active: function () { return !stopped; },
+      arm: arm
     };
   }
 

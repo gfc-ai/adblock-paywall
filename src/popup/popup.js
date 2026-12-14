@@ -173,7 +173,8 @@ async function sendFeedback() {
     consoleErrors: errors,
     hardPaywallDetected: diag && diag.hardPaywallDetected,
     detectedSignals: diag && diag.detectedSignals,
-    contentScriptReached: diag ? diag.contentScriptReached : undefined
+    contentScriptReached: diag ? diag.contentScriptReached : undefined,
+    perf: diag && diag.perf
   });
   try {
     var response = await fetch(APP_CONFIG.feedbackWebhookUrl, {

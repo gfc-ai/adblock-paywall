@@ -53,3 +53,10 @@ w3.org
 *.cdninstagram.com
 *.wp.com
 *.cloudflare.com
+
+# CDNs de la propia tienda. Bloquearlos hace que la página reintente JS e imágenes.
+*.alicdn.com
+*.aliexpress.com
+*.alibaba.com
+*.taobao.com
+*.tmall.com

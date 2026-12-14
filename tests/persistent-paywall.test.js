@@ -55,12 +55,17 @@ test('un artículo largo sin muro no dispara el aviso', () => {
   assert.deepEqual(result.signals, []);
 });
 
-test('solo el scroll bloqueado no basta', () => {
-  const document = doc('<article><p>' + ('texto suficiente del artículo '.repeat(20)) + '</p></article>');
+test('el overflow oculto sin muro no es una señal', () => {
+  const document = doc('<style>html,body{overflow:hidden}</style><article><p>' + ('texto suficiente del artículo '.repeat(20)) + '</p></article>');
+  document.documentElement.style.overflow = 'hidden';
+  const computedOnly = detect(document, { revealedHiddenParagraphs: 0 });
+  assert.deepEqual(computedOnly.signals, []);
+  assert.equal(computedOnly.detected, false);
+  document.documentElement.style.overflow = '';
   document.body.style.overflow = 'hidden';
-  const result = detect(document, { revealedHiddenParagraphs: 0 });
-  assert.deepEqual(result.signals, ['scroll-locked']);
-  assert.equal(result.detected, false);
+  const inlineOnly = detect(document, { revealedHiddenParagraphs: 0 });
+  assert.deepEqual(inlineOnly.signals, []);
+  assert.equal(inlineOnly.detected, false);
 });
 
 test('si todavía hay párrafos ocultos no es un muro de servidor', () => {

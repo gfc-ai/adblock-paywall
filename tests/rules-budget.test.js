@@ -18,7 +18,7 @@ test('las listas caben en el cupo estático y cubren redes conocidas', () => {
   for (const domain of ['google-analytics.com', 'googletagmanager.com', 'scorecardresearch.com']) {
     assert.ok(trackers.includes(domain), domain);
   }
-  for (const banned of ['google.com', 'amazonaws.com', 'cloudfront.net', 'facebook.com']) {
+  for (const banned of ['google.com', 'amazonaws.com', 'cloudfront.net', 'facebook.com', 'tce.alicdn.com', 'alicdn.com', 'aliexpress.com']) {
     assert.equal(ads.includes(banned), false, banned);
     assert.equal(trackers.includes(banned), false, banned);
   }
