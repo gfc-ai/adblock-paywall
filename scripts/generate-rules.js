@@ -6,6 +6,8 @@ const {
   MAX_STATIC_RULES,
   RULES_PER_FILE,
   readDomainLines,
+  parseDenyText,
+  applicableDomains,
   domainsToBlockRules,
   vendorsToRules,
   chunkRules,
@@ -20,8 +22,9 @@ function readList(name) {
 }
 
 function generateAll() {
-  const ads = readList('ad-domains.txt');
-  const trackers = readList('tracker-domains.txt');
+  const deny = parseDenyText(fs.readFileSync(path.join(ROOT, 'data', 'domain-denylist.txt'), 'utf8'));
+  const ads = applicableDomains(readList('ad-domains.txt'), deny);
+  const trackers = applicableDomains(readList('tracker-domains.txt'), deny);
   const vendors = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'paywall-vendors.json'), 'utf8'));
   const cosmetic = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'cosmetic-generic.json'), 'utf8'));
   const adRules = domainsToBlockRules(ads, { idStart: 1, priority: 1 });

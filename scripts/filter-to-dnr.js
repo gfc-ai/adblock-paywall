@@ -139,6 +139,16 @@ function selectDomains(candidates, options) {
   return chosen.sort();
 }
 
+function applicableDomains(domains, deny) {
+  const out = [];
+  for (const domain of domains || []) {
+    const normalized = String(domain || '').toLowerCase();
+    if (!isPlausibleDomain(normalized) || isDenied(normalized, deny)) continue;
+    out.push(normalized);
+  }
+  return out;
+}
+
 function domainsToBlockRules(domains, options) {
   const idStart = options && options.idStart ? options.idStart : 1;
   const priority = options && options.priority ? options.priority : 1;
@@ -153,6 +163,7 @@ function domainsToBlockRules(domains, options) {
       action: { type: 'block' },
       condition: {
         urlFilter: urlFilter,
+        domainType: 'thirdParty',
         excludedResourceTypes: ['main_frame'],
         isUrlFilterCaseSensitive: false
       }
@@ -176,6 +187,7 @@ function vendorsToRules(vendors, idStart) {
       action: { type: 'block' },
       condition: {
         urlFilter: '||' + domain + '^',
+        domainType: 'thirdParty',
         resourceTypes: ['script', 'xmlhttprequest', 'sub_frame', 'other', 'ping'],
         isUrlFilterCaseSensitive: false
       }
@@ -223,6 +235,7 @@ module.exports = {
   readDomainLines,
   coveredBy,
   selectDomains,
+  applicableDomains,
   domainsToBlockRules,
   vendorsToRules,
   chunkRules,

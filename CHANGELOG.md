@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.7
+
+- En páginas sin muro (una aplicación o una tienda) la extensión deja de recorrer el DOM y apaga el observador a los pocos segundos. El texto oculto solo se muestra si hay una señal real: JSON-LD de pago, regla del sitio, vendor conocido o un único artículo recortado.
+- El `overflow: hidden` del `html`, normal en una aplicación, ya no cuenta como muro ni se desbloquea.
+- Las reglas de red solo afectan a peticiones de terceros y no bloquean el CDN `alicdn.com`, para no hacer que la página reintente sus propios archivos.
+- El diagnóstico incluye el tiempo gastado en el content script y cuántos recorridos y mutaciones se procesaron.
+
 ## 1.0.6
 
 - En ABC (y en cualquier sitio que haga lo mismo) el texto que ya está en la página dentro de un bloque `.paywall` o con el atributo `hidden` se muestra, no se borra. Si el HTML viene cortado y el JSON-LD de la misma página trae `articleBody`, se recupera ese texto.

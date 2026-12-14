@@ -53,6 +53,16 @@ test('el payload omite el diagnóstico cuando el usuario lo desmarca', () => {
   assert.equal(full.counts.revealedHiddenParagraphs, 4);
   assert.equal(full.siteEnabled, true);
   assert.deepEqual(full.matchedSiteRules, ['elpais.com']);
+  assert.deepEqual(full.perf, { contentScriptMs: 0, scans: 0, mutations: 0 });
+
+  const timed = buildFeedbackPayload({
+    comment: 'lento',
+    extensionVersion: '1.0.7',
+    timestamp: '2026-12-14T00:00:00.000Z',
+    includeDiagnostics: true,
+    perf: { contentScriptMs: 12.4, scans: 3, mutations: 9 }
+  });
+  assert.deepEqual(timed.perf, { contentScriptMs: 12, scans: 3, mutations: 9 });
 });
 
 test('el aviso automático marca el tipo y las señales', () => {
